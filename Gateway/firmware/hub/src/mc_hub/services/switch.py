@@ -47,7 +47,7 @@ def adopt(d: Device) -> None:
 
 
 def max_run_s(d: Device) -> int:
-    from .commands import HARD_LIMIT_S         # commands imports this module
+    from .commands import HARD_LIMIT_S  # commands imports this module
     for sl in (d.reported_config or {}).get("slots", []):
         if sl.get("slot") == SLOT:
             return min(int(sl.get("max_run_s", DEFAULT_MAX_RUN_S)), HARD_LIMIT_S)
