@@ -1,7 +1,7 @@
 """Zigbee2MQTT state JSON -> normalized messages (Gateway/specs.md 7.5)."""
 import re
 
-from .messages import CmdAck, ConfigState, Event, SlotReading, Status, Telemetry
+from .messages import CmdAck, ConfigState, Event, SlotReading, Status, SwitchState, Telemetry
 
 SLOT = re.compile(r"^slot(\d)_(type|value|raw|error)$")
 DIAG = ("uptime_s", "boot_reason", "reset_count", "rejoin_count", "last_error", "free_heap",
@@ -38,6 +38,8 @@ def normalize(p: dict) -> list:
     if isinstance(ack, dict) and "n" in ack and "cmd_id" in ack:
         out.append(CmdAck(n=int(ack["n"]), cmd_id=int(ack["cmd_id"]), state=str(ack.get("state", "")),
                           reason=str(ack.get("reason", "none")), ends_in_s=ack.get("ends_in_s")))
+    if p.get("state") in ("ON", "OFF"):
+        out.append(SwitchState(on=p["state"] == "ON", linkquality=p.get("linkquality")))
     if "cfg_rev" in p and p["cfg_rev"] is not None:
         out.append(ConfigState(cfg_rev=int(p["cfg_rev"]), cfg_result=p.get("cfg_result"), cfg_error=p.get("cfg_error")))
     return out

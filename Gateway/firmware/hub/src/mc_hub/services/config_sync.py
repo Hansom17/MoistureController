@@ -78,6 +78,8 @@ async def put(s: AsyncSession, fx: Effects, now: int, d: Device | None, base_rev
         raise HubError("not_found", "Device not found")
     if d.status in ("joining", "join_failed", "unsupported"):
         raise HubError("device_not_ready", detail=f"device is {d.status}")
+    if d.board == "zb-switch":
+        raise HubError("conflict", "This device has no configuration", "A plain Zigbee switch is used as it is.")
     board = boards.get(d.board)
     if board is None:
         raise HubError("device_not_ready", detail="the device has not reported a known board yet")

@@ -7,7 +7,7 @@ from ulid import ULID
 from mc_hub.db.models import Command, Device, Plant, Setting
 from mc_hub.errors import HubError
 
-from . import alerts, power
+from . import alerts, power, switch
 from .effects import Effects
 from .views import alert_view
 
@@ -113,6 +113,8 @@ async def create_pump_run(s: AsyncSession, fx: Effects, now: int, d: Device | No
         raise HubError("safety_limit", detail=f"min_pause_s {pause}")
     if await _open_pump_command(s, d.id, slot) is not None:
         raise HubError("busy", "Pump is busy", "A pump command for this slot is queued or running.")
+    if ttl_s is None and switch.is_switch(d):
+        ttl_s = switch.DEFAULT_TTL_S
     c = _new(now, d.id, "pump.run", {"slot": slot, "seconds": seconds}, zb_id=await next_zb_id(s),
              ttl_s=_ttl(ttl_s, d), source=source, created_by=created_by, request_id=request_id,
              plant_id=plant_id, rule_id=rule_id)
@@ -128,6 +130,8 @@ async def create_device_action(s: AsyncSession, fx: Effects, now: int, d: Device
     if action not in DEVICE_ACTIONS:
         raise HubError("validation", detail=f"action must be one of {sorted(DEVICE_ACTIONS)}")
     d = _check_device(d, allow_safe_mode=True)
+    if switch.is_switch(d):
+        raise HubError("validation", detail="a plain Zigbee switch has no device actions")
     c = _new(now, d.id, DEVICE_ACTIONS[action], {"arg": arg}, zb_id=await next_zb_id(s), ttl_s=_ttl(None, d),
              source="manual", created_by=created_by, request_id=request_id)
     s.add(c)

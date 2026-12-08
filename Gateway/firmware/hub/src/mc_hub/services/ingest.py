@@ -10,10 +10,10 @@ from mc_hub.bus.transport import Transport
 from mc_hub.clock import Clock
 from mc_hub.db.models import Device, DeviceEvent, HealthReport, Plant, Reading, Setting
 from mc_hub.zigbee import adapter
-from mc_hub.zigbee.messages import CmdAck, ConfigState, Event, Status, Telemetry
+from mc_hub.zigbee.messages import CmdAck, ConfigState, Event, Status, SwitchState, Telemetry
 from mc_hub.zigbee.topics import Z2MTopics
 
-from . import alerts, battery, commands, config_sync, devices as devs, power, rules
+from . import alerts, battery, commands, config_sync, devices as devs, power, rules, switch
 from .join import Join
 from .effects import Effects
 from .views import alert_view, device_view
@@ -56,20 +56,26 @@ class Ingest:
                 state = e.get("interview_state", "")
                 d = known.get(ieee)
                 if d is None:
-                    supported = model_id == MODEL
+                    is_sw = switch.is_switch_entry(e)
+                    supported = model_id == MODEL or is_sw
                     d = Device(id="dev-" + str(ULID()).lower()[-12:], ieee=ieee, model=model_id or e.get("model_id"),
                                name=e.get("friendly_name", ""), created_at=now, updated_at=now,
                                status=self._join_status(supported, state))
+                    if is_sw and model_id != MODEL:
+                        switch.adopt(d)
                     s.add(d)
                     known[ieee] = d
                     if self.join.joined(d.id):
                         fx.emit("join", dict(self.join.state)); fx.touch("join")
-                    if supported:
+                    if model_id == MODEL:
                         await s.flush()
                         low, critical = await self.battery_thresholds(s)
                         config_sync.initial(d, now, s, low, critical)
                 elif d.deleted_at is None and d.status in ("joining", "join_failed", "unsupported"):
-                    new = self._join_status(model_id == MODEL, state)
+                    is_sw = switch.is_switch_entry(e) and model_id != MODEL
+                    if is_sw:
+                        switch.adopt(d)
+                    new = self._join_status(model_id == MODEL or is_sw, state)
                     if new != d.status:
                         d.status, d.updated_at = new, now
                     d.model = model_id or d.model
@@ -120,7 +126,7 @@ class Ingest:
                 if new:
                     fx.emit("alert", alert_view(a)); fx.touch("alerts_open")
                     fx.notify(f"{d.name or d.id} is offline", [], "alert", alert_kind="device_offline")
-            elif state == "online" and d.status == "offline":
+            elif state == "online" and (d.status == "offline" or (d.status == "ready" and switch.is_switch(d))):
                 d.status, d.updated_at = "online", now
                 await self._resolve(s, fx, now, "device_offline", d)
             else:
@@ -142,7 +148,7 @@ class Ingest:
                 return fx
             before = device_view(d)
             has_status = False
-            order = {Status: 0, ConfigState: 1, CmdAck: 2, Event: 3, Telemetry: 4}
+            order = {Status: 0, ConfigState: 1, CmdAck: 2, Event: 3, Telemetry: 4, SwitchState: 5}
             for m in sorted(msgs, key=lambda m: order[type(m)]):
                 if isinstance(m, Telemetry):
                     await self._telemetry(s, fx, d, m, now)
@@ -155,6 +161,15 @@ class Ingest:
                     await config_sync.apply_state(s, fx, now, d, m.cfg_rev, m.cfg_result, m.cfg_error)
                 elif isinstance(m, CmdAck):
                     await commands.apply_ack(s, fx, now, d, m)
+                elif isinstance(m, SwitchState) and switch.is_switch(d):
+                    if m.linkquality is not None:
+                        d.link_quality = m.linkquality
+                    await switch.apply_state(s, fx, now, d, m.on)
+                    d.last_seen_at = now
+                    if d.status in OFFLINE_STATES:
+                        d.status = "online"
+                    if d.status == "online":
+                        await self._resolve(s, fx, now, "device_offline", d)
             if msgs and any(isinstance(m, Telemetry) and m.seq >= 0 for m in msgs):
                 d.last_seen_at = now
                 if not has_status and d.status in OFFLINE_STATES:

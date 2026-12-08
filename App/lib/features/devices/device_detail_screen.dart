@@ -162,7 +162,7 @@ class _DeviceBody extends ConsumerWidget {
         const SizedBox(height: Spacing.md),
         SectionCard(
           title: l.slots,
-          trailing: canManage && !device.isNew
+          trailing: canManage && !device.isNew && device.board != 'zb-switch'   // a plain Zigbee switch has no configuration
               ? TextButton.icon(
                   icon: const Icon(Icons.tune),
                   label: Text(l.editConfig),
