@@ -63,13 +63,31 @@ void main() {
   });
 
   testWidgets('valve page, open: the countdown and the water so far, and a button to close', (tester) async {
-    final closes = DateTime.now().add(const Duration(minutes: 7, seconds: 30)).millisecondsSinceEpoch ~/ 1000;
+    // the api sends the close time as an ISO date
+    final closes = DateTime.now().add(const Duration(minutes: 7, seconds: 30)).toUtc().toIso8601String();
     await pumpValve(tester, valve(raw: const {0: 1}, diagnostics: {'closes_at': closes, 'session_volume_l': 4.5}));
     expect(find.text('Open'), findsOneWidget);
     expect(find.textContaining('Closes in 07:'), findsOneWidget);
     expect(find.textContaining('4.5 L so far'), findsOneWidget);
     expect(find.text('Close now'), findsOneWidget);
     expect(find.textContaining('Open for'), findsNothing);
+  });
+
+  testWidgets('valve page, opened by hand: no timer, and odd values in the figures do not break the page', (tester) async {
+    await pumpValve(
+      tester,
+      valve(raw: const {0: 1}, diagnostics: {'closes_at': null, 'session_volume_l': null, 'volume_l': 'n/a', 'valve_state': 3}),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('Open, no timer set'), findsOneWidget);
+    expect(find.text('Close now'), findsOneWidget);
+  });
+
+  testWidgets('valve page: a close time in the past shows 00:00 and a number is accepted too', (tester) async {
+    final past = DateTime.now().subtract(const Duration(minutes: 1)).millisecondsSinceEpoch ~/ 1000;
+    await pumpValve(tester, valve(raw: const {0: 1}, diagnostics: {'closes_at': past}));
+    expect(find.textContaining('Closes in 00:00'), findsOneWidget);
   });
 
   testWidgets('valve page: problems, the weak signal and the alarms are readable', (tester) async {

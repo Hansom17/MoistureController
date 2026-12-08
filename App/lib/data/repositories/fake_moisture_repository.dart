@@ -807,7 +807,7 @@ class FakeMoistureRepository implements MoistureRepository {
     }
   });
 
-  /// The demo valve opens or closes; `closes_at` is when the hub would close it (unix seconds).
+  /// The demo valve opens or closes; `closes_at` is when the hub would close it.
   void _setValve(String id, {required bool open, DateTime? closesAt}) {
     final i = _devices.indexWhere((d) => d.id == id);
     if (i < 0) return;
@@ -817,7 +817,7 @@ class FakeMoistureRepository implements MoistureRepository {
       latestRaw: {0: open ? 1 : 0},
       diagnostics: {
         ...d.diagnostics,
-        'closes_at': closesAt == null ? null : closesAt.millisecondsSinceEpoch ~/ 1000,
+        'closes_at': closesAt?.toUtc().toIso8601String(), // like the api: an ISO date
         if (open) ...{'session_volume_l': 0, 'run_min': 0},
       },
     );

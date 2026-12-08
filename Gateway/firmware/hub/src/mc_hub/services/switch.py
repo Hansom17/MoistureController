@@ -2,8 +2,8 @@
 
 Such a device has no firmware of ours: no configuration, no sample counter, no command acks. The hub treats it as a
 device with one pump slot (slot 0) and
-  - sends `{"state": "ON", "on_time": s}` and `{"state": "OFF"}`; the hub's own timer (`due_off`) ends every run, the
-    `on_time` is only a backup for a hub that dies mid-run (not every valve firmware honours it),
+  - sends `{"state": "ON"}` and `{"state": "OFF"}`; the hub's own timer (`due_off`) ends every run (a timed ON,
+    `on_time`, is not used: the Sonoff valve does not carry it out),
   - reads the command lifecycle from the reported `state` (ON = running, OFF = done),
   - enforces the run limit itself, and switches OFF what runs past it (also what somebody switched on by hand).
 """
@@ -119,7 +119,7 @@ def battery_state(pct: int) -> str:
 def run_payload(c: Command) -> dict:
     """The /set payload for a command to a switch."""
     if c.action == "pump.run":
-        return {"state": "ON", "on_time": int((c.args or {})["seconds"])}
+        return {"state": "ON"}
     if c.action in ("pump.stop", "cmd.cancel"):
         return {"state": "OFF"}
     raise ValueError(c.action)
