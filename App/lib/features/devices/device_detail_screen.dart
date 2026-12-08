@@ -10,11 +10,11 @@ import '../../core/permissions.dart';
 import '../../data/models.dart';
 import '../../ui/app_scope.dart';
 import '../../ui/common.dart';
-import '../../ui/reauth.dart';
 import '../../ui/status_chip.dart';
 import 'battery_card.dart';
+import 'device_dialogs.dart';
 import 'devices_screen.dart';
-import 'valve_card.dart';
+import 'valve_screen.dart';
 
 class DeviceDetailScreen extends StatelessWidget {
   const DeviceDetailScreen({super.key, required this.deviceId});
@@ -33,7 +33,11 @@ class DeviceDetailScreen extends StatelessWidget {
             body: AsyncBody(
               value: devices,
               onRetry: () => ref.invalidate(devicesProvider),
-              data: (_) => device == null ? const SizedBox() : _DeviceBody(role: user.role, device: device),
+              data: (_) => device == null
+                  ? const SizedBox()
+                  : device.board == 'zb-switch'
+                  ? ValveScreen(role: user.role, device: device)
+                  : _DeviceBody(role: user.role, device: device),
             ),
           );
         },
@@ -70,7 +74,6 @@ class _DeviceBody extends ConsumerWidget {
       ),
     );
 
-    final isValve = device.board == 'zb-switch'; // a plain Zigbee valve: its own card instead of the module's
     final d = device.diagnostics;
     String diag(String key, {String Function(Object)? fmt}) {
       final v = d[key];
@@ -102,10 +105,6 @@ class _DeviceBody extends ConsumerWidget {
             ),
           ),
         ],
-        if (isValve && !device.isNew) ...[
-          const SizedBox(height: Spacing.md),
-          ValveCard(role: role, device: device, row: row),
-        ],
         const SizedBox(height: Spacing.md),
         SectionCard(
           title: l.deviceDetails,
@@ -115,15 +114,14 @@ class _DeviceBody extends ConsumerWidget {
               row(l.firmware, device.firmware ?? '—'),
               row(l.signal, device.linkQuality == null ? '—' : '${device.linkQuality}'),
               row(l.lastSeenLabel, device.lastSeen == null ? '—' : formatAgo(l, device.lastSeen!)),
-              if (!isValve) row(l.configRevision, '${device.reportedRev ?? '—'} / ${device.desiredRev}'),
+              row(l.configRevision, '${device.reportedRev ?? '—'} / ${device.desiredRev}'),
             ],
           ),
         ),
-        if (!device.isNew && device.battery != null && !isValve) ...[
+        if (!device.isNew && device.battery != null) ...[
           const SizedBox(height: Spacing.md),
           BatteryCard(device: device, canCalibrate: canManage),
         ],
-        if (!isValve) ...[
         const SizedBox(height: Spacing.md),
         SectionCard(
           title: l.diagnostics,
@@ -169,7 +167,7 @@ class _DeviceBody extends ConsumerWidget {
         const SizedBox(height: Spacing.md),
         SectionCard(
           title: l.slots,
-          trailing: canManage && !device.isNew && device.board != 'zb-switch'   // a plain Zigbee switch has no configuration
+          trailing: canManage && !device.isNew
               ? TextButton.icon(
                   icon: const Icon(Icons.tune),
                   label: Text(l.editConfig),
@@ -190,7 +188,6 @@ class _DeviceBody extends ConsumerWidget {
                   ],
                 ),
         ),
-        ],
         const SizedBox(height: Spacing.md),
         _Events(deviceId: device.id),
         const SizedBox(height: Spacing.md),
@@ -198,11 +195,9 @@ class _DeviceBody extends ConsumerWidget {
           spacing: Spacing.sm,
           runSpacing: Spacing.sm,
           children: [
-            if (!isValve) ...[
-              actionButton(DeviceAction.identify, Icons.lightbulb_outline, l.identify, AppAction.identifyDevice),
-              actionButton(DeviceAction.reportNow, Icons.refresh, l.readNow, AppAction.identifyDevice),
-              actionButton(DeviceAction.reboot, Icons.restart_alt, l.reboot, AppAction.manageDevices),
-            ],
+            actionButton(DeviceAction.identify, Icons.lightbulb_outline, l.identify, AppAction.identifyDevice),
+            actionButton(DeviceAction.reportNow, Icons.refresh, l.readNow, AppAction.identifyDevice),
+            actionButton(DeviceAction.reboot, Icons.restart_alt, l.reboot, AppAction.manageDevices),
             if (canManage)
               OutlinedButton.icon(
                 icon: const Icon(Icons.edit_outlined),
@@ -231,53 +226,9 @@ class _DeviceBody extends ConsumerWidget {
     }
   }
 
-  Future<void> _rename(BuildContext context, WidgetRef ref) async {
-    final l = context.l10n;
-    final controller = TextEditingController(text: device.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.renameDevice),
-        content: TextField(controller: controller, autofocus: true, decoration: InputDecoration(labelText: l.deviceName)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(l.save)),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (name == null || name.isEmpty) return;
-    try {
-      await ref.read(actionsProvider).renameDevice(device.id, name);
-    } catch (e) {
-      if (context.mounted) showErrorSnackBar(context, e);
-    }
-  }
+  Future<void> _rename(BuildContext context, WidgetRef ref) => renameDeviceDialog(context, ref, device);
 
-  Future<void> _remove(BuildContext context, WidgetRef ref) async {
-    final l = context.l10n;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.removeDevice),
-        content: Text(l.removeDeviceBody(device.name)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.removeDevice)),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    try {
-      final done = await withReauth(context, ref, () async {
-        await ref.read(actionsProvider).deleteDevice(device.id, force: !device.reachable);
-        return true;
-      });
-      if (done == true && context.mounted) context.go('/devices');
-    } catch (e) {
-      if (context.mounted) showErrorSnackBar(context, e);
-    }
-  }
+  Future<void> _remove(BuildContext context, WidgetRef ref) => removeDeviceDialog(context, ref, device);
 }
 
 class _Events extends ConsumerWidget {

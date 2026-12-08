@@ -1376,26 +1376,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get valveTitle => 'Ventil';
 
   @override
-  String get valveOpen => 'Öffnen';
-
-  @override
-  String get valveClose => 'Schließen';
-
-  @override
   String get valveStateOpen => 'Offen';
 
   @override
   String get valveStateClosed => 'Geschlossen';
-
-  @override
-  String get valveOpenTitle => 'Ventil öffnen';
-
-  @override
-  String get valveOpenMinutes => 'Bleibt offen für (Minuten)';
-
-  @override
-  String get valveOpenHint =>
-      'Der Hub schließt es nach dieser Zeit wieder (1 bis 60 Minuten).';
 
   @override
   String get valveBattery => 'Batterie';
@@ -1486,4 +1470,61 @@ class AppLocalizationsDe extends AppLocalizations {
   String alertValveFailSafe(String subject) {
     return '$subject: durch die Sicherheitsabschaltung geschlossen';
   }
+
+  @override
+  String valveLastSeen(String ago) {
+    return 'Zuletzt gesehen $ago';
+  }
+
+  @override
+  String get valveOpenNoTimer => 'Offen, ohne Zeitlimit';
+
+  @override
+  String valveClosesIn(String time) {
+    return 'Schließt in $time';
+  }
+
+  @override
+  String valveSoFar(String volume) {
+    return '$volume L bisher';
+  }
+
+  @override
+  String get valveCloseNow => 'Jetzt schließen';
+
+  @override
+  String valveMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String valveOpenFor(int minutes) {
+    return '$minutes min öffnen';
+  }
+
+  @override
+  String get valveUnreachable =>
+      'Das Ventil ist nicht erreichbar. Ein Befehl wartet, bis es wieder da ist, und verfällt nach zwei Minuten.';
+
+  @override
+  String get valveSignalGood => 'Gut';
+
+  @override
+  String get valveSignalFair => 'Mittel';
+
+  @override
+  String get valveSignalWeak => 'Schwach';
+
+  @override
+  String get valveLastRun => 'Letzter Lauf';
+
+  @override
+  String get valveUsedBy => 'Verwendet von';
+
+  @override
+  String get valveNoPlants =>
+      'Noch keine Pflanze nutzt dieses Ventil. Wähle es beim Bearbeiten einer Pflanze als Pumpe.';
+
+  @override
+  String get valveModel => 'Modell';
 }

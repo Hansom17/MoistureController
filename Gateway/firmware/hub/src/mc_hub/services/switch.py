@@ -155,6 +155,9 @@ async def apply_state(s: AsyncSession, fx: Effects, now: int, d: Device, on: boo
         if c.status != before:
             c.updated_at = now
             fx.emit("command", command_view(c))
+    # when the hub closes the valve (the app counts down to it); nothing while it is closed or opened by hand
+    closes_at = next((c.ends_at for c in cmds if on and c.action == "pump.run" and c.status == "delivered"), None)
+    d.diagnostics = {**(d.diagnostics or {}), "closes_at": closes_at}
     fx.kick(d.id)
 
 

@@ -726,13 +726,40 @@
   "showMeasured": "Show measured values",
   "showPercent": "Show percent",
   "moistureRawSemantics": "Measured value {value}",
-  "@moistureRawSemantics": {"placeholders": {"value": {"type": "int"}}},
+  "@moistureRawSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
   "chartSummaryRaw": "Measured value between {min} and {max} in this period",
-  "@chartSummaryRaw": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
+  "@chartSummaryRaw": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "measuredAs": "Measured value {value}",
-  "@measuredAs": {"placeholders": {"value": {"type": "int"}}},
+  "@measuredAs": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
   "calibratedAs": "Calibrated: {percent} %",
-  "@calibratedAs": {"placeholders": {"percent": {"type": "int"}}},
+  "@calibratedAs": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "powerTitle": "Power",
   "powerAlwaysOn": "Always on",
   "powerLightSleep": "Light sleep",
@@ -745,7 +772,13 @@
   "pollInterval": "Check for messages every",
   "awakeWindow": "Listen after each report for",
   "calCurrent": "Current reading: {raw}",
-  "@calCurrent": {"placeholders": {"raw": {"type": "int"}}},
+  "@calCurrent": {
+    "placeholders": {
+      "raw": {
+        "type": "int"
+      }
+    }
+  },
   "calNoReading": "No reading from this sensor yet",
   "calUseDry": "Use as dry",
   "calUseWet": "Use as wet",
@@ -774,20 +807,21 @@
   "readNow": "Read now",
   "readingRequested": "Reading requested. It arrives in a few seconds.",
   "valveTitle": "Valve",
-  "valveOpen": "Open",
-  "valveClose": "Close",
   "valveStateOpen": "Open",
   "valveStateClosed": "Closed",
-  "valveOpenTitle": "Open the valve",
-  "valveOpenMinutes": "Stays open for (minutes)",
-  "valveOpenHint": "The hub closes it again after this time (1 to 60 minutes).",
   "valveBattery": "Battery",
   "valveCondition": "Valve condition",
   "valveVolume": "Water this run",
   "valveRunTime": "Open for",
   "valveConditionNormal": "Normal",
   "valveConditionProblem": "Problem: {value}",
-  "@valveConditionProblem": {"placeholders": {"value": {"type": "String"}}},
+  "@valveConditionProblem": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "valveHistoryTitle": "Usage history",
   "valveRange24h": "24 hours",
   "valveRange30d": "30 days",
@@ -795,7 +829,16 @@
   "valveHistoryRefresh": "Read from the valve",
   "valveHistoryEmpty": "No records yet. Tap the button to read them from the valve.",
   "valveHistoryTotal": "{volume} L in {minutes} min",
-  "@valveHistoryTotal": {"placeholders": {"volume": {"type": "String"}, "minutes": {"type": "String"}}},
+  "@valveHistoryTotal": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "valveAlarms": "Alarms",
   "valveAlarmsEdit": "Alarm settings",
   "valveAlarmShortage": "Alert on water shortage",
@@ -807,9 +850,77 @@
   "valveAlarmsOn": "On",
   "valveAlarmsOff": "Off",
   "alertValveWaterShortage": "{subject}: water shortage",
-  "@alertValveWaterShortage": {"placeholders": {"subject": {"type": "String"}}},
+  "@alertValveWaterShortage": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
   "alertValveWaterLeakage": "{subject}: water leakage",
-  "@alertValveWaterLeakage": {"placeholders": {"subject": {"type": "String"}}},
+  "@alertValveWaterLeakage": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
   "alertValveFailSafe": "{subject}: closed by the safety timeout",
-  "@alertValveFailSafe": {"placeholders": {"subject": {"type": "String"}}}
+  "@alertValveFailSafe": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "valveLastSeen": "Last seen {ago}",
+  "@valveLastSeen": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "valveOpenNoTimer": "Open, no timer set",
+  "valveClosesIn": "Closes in {time}",
+  "@valveClosesIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "valveSoFar": "{volume} L so far",
+  "@valveSoFar": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "valveCloseNow": "Close now",
+  "valveMinutes": "{minutes} min",
+  "@valveMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "valveOpenFor": "Open for {minutes} min",
+  "@valveOpenFor": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "valveUnreachable": "The valve is not reachable. A command waits until it is back, and is dropped after two minutes.",
+  "valveSignalGood": "Good",
+  "valveSignalFair": "Fair",
+  "valveSignalWeak": "Weak",
+  "valveLastRun": "Last run",
+  "valveUsedBy": "Used by",
+  "valveNoPlants": "No plant uses this valve yet. Choose it as the pump when you edit a plant.",
+  "valveModel": "Model"
 }
