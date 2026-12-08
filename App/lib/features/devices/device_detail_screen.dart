@@ -14,6 +14,7 @@ import '../../ui/reauth.dart';
 import '../../ui/status_chip.dart';
 import 'battery_card.dart';
 import 'devices_screen.dart';
+import 'valve_card.dart';
 
 class DeviceDetailScreen extends StatelessWidget {
   const DeviceDetailScreen({super.key, required this.deviceId});
@@ -69,6 +70,7 @@ class _DeviceBody extends ConsumerWidget {
       ),
     );
 
+    final isValve = device.board == 'zb-switch'; // a plain Zigbee valve: its own card instead of the module's
     final d = device.diagnostics;
     String diag(String key, {String Function(Object)? fmt}) {
       final v = d[key];
@@ -100,6 +102,10 @@ class _DeviceBody extends ConsumerWidget {
             ),
           ),
         ],
+        if (isValve && !device.isNew) ...[
+          const SizedBox(height: Spacing.md),
+          ValveCard(role: role, device: device, row: row),
+        ],
         const SizedBox(height: Spacing.md),
         SectionCard(
           title: l.deviceDetails,
@@ -109,14 +115,15 @@ class _DeviceBody extends ConsumerWidget {
               row(l.firmware, device.firmware ?? '—'),
               row(l.signal, device.linkQuality == null ? '—' : '${device.linkQuality}'),
               row(l.lastSeenLabel, device.lastSeen == null ? '—' : formatAgo(l, device.lastSeen!)),
-              row(l.configRevision, '${device.reportedRev ?? '—'} / ${device.desiredRev}'),
+              if (!isValve) row(l.configRevision, '${device.reportedRev ?? '—'} / ${device.desiredRev}'),
             ],
           ),
         ),
-        if (!device.isNew && device.battery != null) ...[
+        if (!device.isNew && device.battery != null && !isValve) ...[
           const SizedBox(height: Spacing.md),
           BatteryCard(device: device, canCalibrate: canManage),
         ],
+        if (!isValve) ...[
         const SizedBox(height: Spacing.md),
         SectionCard(
           title: l.diagnostics,
@@ -183,6 +190,7 @@ class _DeviceBody extends ConsumerWidget {
                   ],
                 ),
         ),
+        ],
         const SizedBox(height: Spacing.md),
         _Events(deviceId: device.id),
         const SizedBox(height: Spacing.md),
@@ -190,9 +198,11 @@ class _DeviceBody extends ConsumerWidget {
           spacing: Spacing.sm,
           runSpacing: Spacing.sm,
           children: [
-            actionButton(DeviceAction.identify, Icons.lightbulb_outline, l.identify, AppAction.identifyDevice),
-            actionButton(DeviceAction.reportNow, Icons.refresh, l.readNow, AppAction.identifyDevice),
-            actionButton(DeviceAction.reboot, Icons.restart_alt, l.reboot, AppAction.manageDevices),
+            if (!isValve) ...[
+              actionButton(DeviceAction.identify, Icons.lightbulb_outline, l.identify, AppAction.identifyDevice),
+              actionButton(DeviceAction.reportNow, Icons.refresh, l.readNow, AppAction.identifyDevice),
+              actionButton(DeviceAction.reboot, Icons.restart_alt, l.reboot, AppAction.manageDevices),
+            ],
             if (canManage)
               OutlinedButton.icon(
                 icon: const Icon(Icons.edit_outlined),

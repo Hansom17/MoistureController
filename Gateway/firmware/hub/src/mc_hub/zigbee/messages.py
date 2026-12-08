@@ -61,3 +61,4 @@ class ConfigState:
 class SwitchState:
     on: bool                         # a plain Zigbee on/off device reported its `state`
     linkquality: int | None
+    attrs: dict = field(default_factory=dict)    # the valve statistics it reported along (see adapter.VALVE_ATTRS)

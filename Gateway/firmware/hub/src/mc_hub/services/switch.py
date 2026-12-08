@@ -7,6 +7,9 @@ device with one pump slot (slot 0) and
   - reads the command lifecycle from the reported `state` (ON = running, OFF = done),
   - enforces the run limit itself, and switches OFF what runs past it (also what somebody switched on by hand).
 """
+import datetime as dt
+from zoneinfo import ZoneInfo
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +22,9 @@ SLOT = 0
 DEFAULT_MAX_RUN_S = 120
 OFF_GRACE_S = 5              # a pump switched on by hand: past the run limit before the hub switches it off
 OFF_RESEND_S = 15
+LOW_PCT, CRITICAL_PCT = 20, 10   # the valve reports its battery in percent
+MANUAL_MAX_S = 3600          # the longest a valve is held open from the app
+DEFAULT_OPEN_S = 600
 DEFAULT_TTL_S = 120          # a plain switch has no device-side expiry: a late start of the pump is worse than none
 
 
@@ -58,6 +64,58 @@ def is_on(d: Device) -> bool:
     return bool(((d.slots or {}).get(str(SLOT)) or {}).get("raw"))
 
 
+HISTORY = {"24_hours": "rec_24h", "30_days": "rec_30d", "6_months": "rec_6m"}
+ALARM_FIELDS = {"enable_alarm_water_shortage": bool, "enable_alarm_water_leak": bool, "enable_water_shortage_auto_close": bool,
+                "alarm_water_shortage_duration": (1, 10), "alarm_water_leak_duration": (1, 3)}
+ABNORMAL_ALERTS = {"water_shortage": "valve_water_shortage", "water_leakage": "valve_water_leakage",
+                   "fail_safe": "valve_fail_safe"}
+# what the hub asks the valve for (`/get`): while it runs every few seconds, otherwise now and then
+ACTIVE_GET = {"state": "", "real_time_irrigation_duration": "", "real_time_irrigation_volume": "",
+              "irrigation_schedule_status": ""}
+IDLE_GET = {**ACTIVE_GET, "battery": "", "valve_alarm_settings": "", "hour_irrigation_duration": "",
+            "hour_irrigation_volume": ""}
+ACTIVE_POLL_S, IDLE_POLL_S = 15, 3600
+
+
+def history_payload(kind: str, now: int, timezone: str) -> dict:
+    """The `/set` payload that makes the valve send its irrigation records for the last day, 30 days or 6 months."""
+    if kind not in HISTORY:
+        raise ValueError(f"range must be one of {sorted(HISTORY)}")
+    end = dt.datetime.fromtimestamp(now, ZoneInfo(timezone))
+    if kind == "24_hours":
+        end = end.replace(minute=0, second=0, microsecond=0)
+        start = end - dt.timedelta(hours=24)
+    elif kind == "30_days":
+        end = end.replace(hour=0, minute=0, second=0, microsecond=0)
+        start = end - dt.timedelta(days=30)
+    else:
+        end = end.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        start = (end - dt.timedelta(days=170)).replace(day=1)
+    return {"read_swvzf_records": {"type": kind, "time_start": start.isoformat(timespec="seconds"),
+                                   "time_end": end.isoformat(timespec="seconds")}}
+
+
+def alarm_settings(current: dict | None, new: dict) -> dict:
+    """The complete valve_alarm_settings to write: what the valve reports now, changed by `new`; raises ValueError."""
+    merged = {**(current or {}), **new}
+    out = {}
+    for k, rule in ALARM_FIELDS.items():
+        v = merged.get(k)
+        if v is None:
+            raise ValueError("the valve has not reported its alarm settings yet: send all five values")
+        if rule is bool:
+            if not isinstance(v, bool):
+                raise ValueError(f"{k} must be true or false")
+        elif isinstance(v, bool) or not isinstance(v, int) or not rule[0] <= v <= rule[1]:
+            raise ValueError(f"{k} must be {rule[0]}..{rule[1]} minutes")
+        out[k] = v
+    return out
+
+
+def battery_state(pct: int) -> str:
+    return "critical" if pct <= CRITICAL_PCT else "low" if pct <= LOW_PCT else "ok"
+
+
 def run_payload(c: Command) -> dict:
     """The /set payload for a command to a switch."""
     if c.action == "pump.run":
@@ -67,13 +125,17 @@ def run_payload(c: Command) -> dict:
     raise ValueError(c.action)
 
 
-async def apply_state(s: AsyncSession, fx: Effects, now: int, d: Device, on: bool) -> None:
+async def apply_state(s: AsyncSession, fx: Effects, now: int, d: Device, on: bool, attrs: dict | None = None) -> None:
     """A reported state: remember it and move the commands of the device along."""
     from .commands import command_view
     prev = (d.slots or {}).get(str(SLOT)) or {}
     changed = bool(prev.get("raw")) != on or not prev
     d.slots = {**(d.slots or {}), str(SLOT): {"type": "pump", "value": 1 if on else 0, "raw": 1 if on else 0,
                                               "error": "ok", "ts": now if changed else prev.get("ts", now)}}
+    if on and not prev.get("raw"):       # a new run: the figures of the last one are history
+        d.diagnostics = {**(d.diagnostics or {}), "session_volume_l": None, "volume_l": None, "run_min": None}
+    if attrs:
+        d.diagnostics = {**(d.diagnostics or {}), **attrs}
     cmds = (await s.execute(select(Command).where(
         Command.device_id == d.id, Command.action.in_(("pump.run", "pump.stop", "cmd.cancel")),
         Command.status.in_(("queued", "delivered", "cancelling"))))).scalars().all()

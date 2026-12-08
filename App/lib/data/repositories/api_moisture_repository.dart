@@ -827,15 +827,26 @@ class ApiMoistureRepository implements MoistureRepository {
       _send('DELETE', '/devices/$deviceId', null, force ? {'force': true} : null);
 
   @override
-  Future<void> deviceAction(String deviceId, DeviceAction action) =>
+  Future<void> deviceAction(String deviceId, DeviceAction action, {int? seconds}) =>
       _send('POST', '/devices/$deviceId/actions', {
+        'seconds': ?seconds,
         'action': switch (action) {
           DeviceAction.identify => 'identify',
           DeviceAction.reboot => 'reboot',
           DeviceAction.clearSafeMode => 'clear_safe_mode',
           DeviceAction.reportNow => 'report_now',
+          DeviceAction.open => 'open',
+          DeviceAction.close => 'close',
         },
       });
+
+  @override
+  Future<void> valveHistory(String deviceId, String range) =>
+      _send('POST', '/devices/$deviceId/valve/history', {'range': range});
+
+  @override
+  Future<void> valveAlarms(String deviceId, Map<String, Object> settings) =>
+      _send('PUT', '/devices/$deviceId/valve/alarms', settings);
 
   @override
   Future<List<Map<String, Object?>>> deviceEvents(String deviceId) async {
@@ -878,6 +889,9 @@ class ApiMoistureRepository implements MoistureRepository {
     'command_failed': AlertKind.commandFailed,
     'device_safe_mode': AlertKind.safeMode,
     'zigbee_offline': AlertKind.zigbeeOffline,
+    'valve_water_shortage': AlertKind.valveWaterShortage,
+    'valve_water_leakage': AlertKind.valveWaterLeakage,
+    'valve_fail_safe': AlertKind.valveFailSafe,
   };
 
   @override

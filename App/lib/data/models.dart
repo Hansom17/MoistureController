@@ -412,7 +412,7 @@ class JoinState {
 }
 
 /// One-shot device actions.
-enum DeviceAction { identify, reboot, clearSafeMode, reportNow }
+enum DeviceAction { identify, reboot, clearSafeMode, reportNow, open, close }
 
 /// Where a plant's sensor or pump is plugged in.
 class SlotRef {
@@ -660,6 +660,9 @@ enum AlertKind {
   commandFailed,
   safeMode,
   zigbeeOffline,
+  valveWaterShortage,
+  valveWaterLeakage,
+  valveFailSafe,
   other,
 }
 

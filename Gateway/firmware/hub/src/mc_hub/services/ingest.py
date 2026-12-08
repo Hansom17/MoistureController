@@ -165,7 +165,13 @@ class Ingest:
                 elif isinstance(m, SwitchState) and switch.is_switch(d):
                     if m.linkquality is not None:
                         d.link_quality = m.linkquality
-                    await switch.apply_state(s, fx, now, d, m.on)
+                    await switch.apply_state(s, fx, now, d, m.on, m.attrs)
+                    if "valve_state" in m.attrs:
+                        await self._valve_alerts(s, fx, now, d, str(m.attrs["valve_state"]))
+                    pct = m.attrs.get("battery_pct")
+                    if isinstance(pct, (int, float)):
+                        d.batt_state = switch.battery_state(int(pct))
+                        await self._battery_alerts(s, fx, now, d)
                     d.last_seen_at = now
                     if d.status in OFFLINE_STATES:
                         d.status = "online"
@@ -263,6 +269,15 @@ class Ingest:
             await self._resolve(s, fx, now, "sensor_error", d)
         elif m.code == "safety_stop":
             await self._raise(s, fx, now, "safety_stop", "device", d.id, name, {"slot": m.slot}, "critical")
+
+    async def _valve_alerts(self, s, fx: Effects, now: int, d: Device, state: str) -> None:
+        active = set(state.split(","))
+        for token, kind in switch.ABNORMAL_ALERTS.items():
+            if token in active:
+                await self._raise(s, fx, now, kind, "device", d.id, d.name or d.id,
+                                  severity="critical" if token == "water_leakage" else "warning")
+            else:
+                await self._resolve(s, fx, now, kind, d)
 
     async def battery_thresholds(self, s: AsyncSession) -> tuple[int, int]:
         low = await s.get(Setting, "battery_low_mv")

@@ -73,8 +73,17 @@ class Actions {
     _ref.invalidate(plantsProvider);
   }
 
-  Future<void> deviceAction(String id, DeviceAction action) async {
-    await _ref.read(repositoryProvider).deviceAction(id, action);
+  Future<void> valveHistory(String id, String range) async {
+    await _ref.read(repositoryProvider).valveHistory(id, range);
+  }
+
+  Future<void> valveAlarms(String id, Map<String, Object> settings) async {
+    await _ref.read(repositoryProvider).valveAlarms(id, settings);
+    _ref.invalidate(devicesProvider);
+  }
+
+  Future<void> deviceAction(String id, DeviceAction action, {int? seconds}) async {
+    await _ref.read(repositoryProvider).deviceAction(id, action, seconds: seconds);
     _ref.invalidate(devicesProvider);
   }
 

@@ -1371,4 +1371,119 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get readingRequested =>
       'Messung angefordert. Der Wert kommt in wenigen Sekunden.';
+
+  @override
+  String get valveTitle => 'Ventil';
+
+  @override
+  String get valveOpen => 'Öffnen';
+
+  @override
+  String get valveClose => 'Schließen';
+
+  @override
+  String get valveStateOpen => 'Offen';
+
+  @override
+  String get valveStateClosed => 'Geschlossen';
+
+  @override
+  String get valveOpenTitle => 'Ventil öffnen';
+
+  @override
+  String get valveOpenMinutes => 'Bleibt offen für (Minuten)';
+
+  @override
+  String get valveOpenHint =>
+      'Der Hub schließt es nach dieser Zeit wieder (1 bis 60 Minuten).';
+
+  @override
+  String get valveBattery => 'Batterie';
+
+  @override
+  String get valveCondition => 'Zustand des Ventils';
+
+  @override
+  String get valveVolume => 'Wasser in diesem Lauf';
+
+  @override
+  String get valveRunTime => 'Offen seit';
+
+  @override
+  String get valveConditionNormal => 'Normal';
+
+  @override
+  String valveConditionProblem(String value) {
+    return 'Problem: $value';
+  }
+
+  @override
+  String get valveHistoryTitle => 'Verbrauchsverlauf';
+
+  @override
+  String get valveRange24h => '24 Stunden';
+
+  @override
+  String get valveRange30d => '30 Tage';
+
+  @override
+  String get valveRange6m => '6 Monate';
+
+  @override
+  String get valveHistoryRefresh => 'Vom Ventil lesen';
+
+  @override
+  String get valveHistoryEmpty =>
+      'Noch keine Daten. Mit der Taste vom Ventil lesen.';
+
+  @override
+  String valveHistoryTotal(String volume, String minutes) {
+    return '$volume L in $minutes min';
+  }
+
+  @override
+  String get valveAlarms => 'Alarme';
+
+  @override
+  String get valveAlarmsEdit => 'Alarm-Einstellungen';
+
+  @override
+  String get valveAlarmShortage => 'Bei Wassermangel warnen';
+
+  @override
+  String get valveAlarmLeak => 'Bei Leckage warnen';
+
+  @override
+  String get valveAutoClose => 'Ventil bei Wassermangel schließen';
+
+  @override
+  String get valveShortageMinutes => 'Wassermangel nach (Minuten, 1 bis 10)';
+
+  @override
+  String get valveLeakMinutes => 'Leckage nach (Minuten, 1 bis 3)';
+
+  @override
+  String get valveAlarmsUnknown =>
+      'Das Ventil hat seine Alarm-Einstellungen noch nicht gemeldet.';
+
+  @override
+  String get valveAlarmsOn => 'An';
+
+  @override
+  String get valveAlarmsOff => 'Aus';
+
+  @override
+  String alertValveWaterShortage(String subject) {
+    return '$subject: Wassermangel';
+  }
+
+  @override
+  String alertValveWaterLeakage(String subject) {
+    return '$subject: Leckage';
+  }
+
+  @override
+  String alertValveFailSafe(String subject) {
+    return '$subject: durch die Sicherheitsabschaltung geschlossen';
+  }
 }

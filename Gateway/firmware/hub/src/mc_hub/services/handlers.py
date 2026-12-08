@@ -2,10 +2,10 @@
 import json
 
 from mc_hub.bus.requests import Ctx, RequestHandler
-from mc_hub.db.models import Device, Plant
+from mc_hub.db.models import Device, Plant, Setting
 from mc_hub.errors import HubError
 
-from . import commands, config_sync
+from . import commands, config_sync, switch
 from . import devices as devs
 from .domain import _need
 from .join import clean_install_code
@@ -32,8 +32,36 @@ def register(h: RequestHandler, hub) -> None:
         _need(b, "device_id", "action")
         d = await ctx.session.get(Device, b["device_id"])
         c = await commands.create_device_action(ctx.session, ctx.fx, ctx.now, d, b["action"],
-                                                created_by=ctx.actor.user_id, request_id=ctx.request_id)
+                                                created_by=ctx.actor.user_id, request_id=ctx.request_id,
+                                                arg=int(b.get("seconds") or 0))
         return {"command": commands.command_view(c)}
+
+    @h.register("valve_history")
+    async def valve_history(ctx: Ctx, b: dict):
+        _need(b, "device_id", "range")
+        d = await ctx.session.get(Device, b["device_id"])
+        if not switch.is_switch(d) or d.deleted_at is not None:
+            raise HubError("not_found", "Valve not found")
+        tz = await ctx.session.get(Setting, "timezone")
+        try:
+            payload = switch.history_payload(str(b["range"]), ctx.now, (tz.value if tz and tz.value else "UTC"))
+        except ValueError as e:
+            raise HubError("validation", detail=str(e))
+        ctx.fx.publish(hub.topics.set(d.id), json.dumps(payload).encode())
+        return {}
+
+    @h.register("valve_alarms")
+    async def valve_alarms(ctx: Ctx, b: dict):
+        _need(b, "device_id", "settings")
+        d = await ctx.session.get(Device, b["device_id"])
+        if not switch.is_switch(d) or d.deleted_at is not None:
+            raise HubError("not_found", "Valve not found")
+        try:
+            settings = switch.alarm_settings((d.diagnostics or {}).get("alarm_settings"), dict(b["settings"]))
+        except ValueError as e:
+            raise HubError("validation", detail=str(e))
+        ctx.fx.publish(hub.topics.set(d.id), json.dumps({"valve_alarm_settings": settings}).encode())
+        return {"settings": settings}
 
     @h.register("command_cancel")
     async def command_cancel(ctx: Ctx, b: dict):
