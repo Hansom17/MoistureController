@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from mc_hub.clock import Clock
 from mc_hub.db.models import Command, Device
 
-from . import alerts, power
+from . import alerts, power, switch
 from .commands import command_view
 from .effects import Effects
 from .views import alert_view, device_view
@@ -48,6 +48,7 @@ class Jobs:
             await self._expire(s, fx, now)
             if self.zigbee_up:        # a silent device proves nothing while Zigbee2MQTT is down
                 await self._late(s, fx, now)
+                await self._switches_off(s, fx, now)
             for did in await self._devices_with_work(s):
                 fx.kick(did)
             await s.commit()
@@ -113,10 +114,20 @@ class Jobs:
                     fx.emit("alert", alert_view(a)); fx.touch("alerts_open")
                     fx.notify(f"Watering failed: {reason}", [], "alert", alert_kind="command_failed")
 
+    async def _switches_off(self, s: AsyncSession, fx: Effects, now: int) -> None:
+        """The run timer of the pumps behind plain switches (see switch.due_off)."""
+        for d in (await s.execute(select(Device).where(Device.board == switch.BOARD,
+                                                       Device.deleted_at.is_(None)))).scalars():
+            payload = await switch.due_off(s, now, d)
+            if payload is not None:
+                fx.publish(self.topics.set(d.id), payload)
+
     async def _late(self, s: AsyncSession, fx: Effects, now: int) -> None:
         rows = (await s.execute(select(Device).where(Device.status.in_(("online", "sleeping")),
                                                      Device.deleted_at.is_(None)))).scalars()
         for d in rows:
+            if switch.is_switch(d):
+                continue                # a mains switch reports when it changes; its availability check decides
             limit = LATE_AFTER_REPORTS * (d.report_interval_s or DEFAULT_REPORT_INTERVAL_S)
             if d.last_seen_at is not None and now - d.last_seen_at > limit:
                 d.status, d.updated_at = "late", now

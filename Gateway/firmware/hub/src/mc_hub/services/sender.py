@@ -15,7 +15,7 @@ from mc_hub.clock import Clock
 from mc_hub.db.models import Command, ConfigRevision, Device
 from mc_hub.zigbee.topics import Z2MTopics
 
-from . import power
+from . import power, switch
 from .commands import command_view
 from .effects import Effects
 
@@ -88,8 +88,17 @@ class Sender:
         return (c.last_attempt_at or 0) + ATTEMPT_TIMEOUT_S + RETRY_PAUSE_S
 
     async def _send_command(self, s: AsyncSession, fx: Effects, d: Device, c: Command, now: int) -> None:
-        await self.t.publish(self.topics.set(d.id), json.dumps(payload_for(c, now, None)).encode())
-        c.attempts += 1
+        if switch.is_switch(d):
+            # no ack comes back and a repeated ON would start a second run: send once, the state report confirms
+            if not c.action.startswith(("pump.", "cmd.")):
+                return
+            await self.t.publish(self.topics.set(d.id), json.dumps(switch.run_payload(c)).encode())
+            c.attempts = MAX_ATTEMPTS
+            if c.action == "pump.run":
+                c.ends_at = now + int(c.args["seconds"])     # the hub's timer starts with the ON it sends
+        else:
+            await self.t.publish(self.topics.set(d.id), json.dumps(payload_for(c, now, None)).encode())
+            c.attempts += 1
         c.last_attempt_at = now
         if c.sent_at is None:
             c.sent_at = now
@@ -113,11 +122,13 @@ class Sender:
     async def device_returned(self, device_id: str) -> None:
         """A report arrived: give an item that used up its attempts a fresh start."""
         async with self.sessions() as s:
+            d = await s.get(Device, device_id)
+            if switch.is_switch(d):
+                return                   # never resend: a second ON would start a second run
             for c in (await s.execute(select(Command).where(
                     Command.device_id == device_id, Command.status == "queued",
                     Command.attempts >= MAX_ATTEMPTS))).scalars():
                 c.attempts = 0
-            d = await s.get(Device, device_id)
             if d is not None and d.desired_rev:
                 rev = await s.get(ConfigRevision, (d.id, d.desired_rev))
                 if rev is not None and rev.attempts >= MAX_ATTEMPTS:
