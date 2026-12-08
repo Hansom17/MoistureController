@@ -32,7 +32,8 @@ def register(h: RequestHandler, hub) -> None:
         _need(b, "device_id", "action")
         d = await ctx.session.get(Device, b["device_id"])
         c = await commands.create_device_action(ctx.session, ctx.fx, ctx.now, d, b["action"],
-                                                created_by=ctx.actor.user_id, request_id=ctx.request_id)
+                                                created_by=ctx.actor.user_id, request_id=ctx.request_id,
+                                                arg=int(b.get("seconds") or 0))
         return {"command": commands.command_view(c)}
 
     @h.register("command_cancel")

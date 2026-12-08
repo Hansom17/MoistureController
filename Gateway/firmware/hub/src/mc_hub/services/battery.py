@@ -47,6 +47,10 @@ def push(hist: list[int] | None, mv: int) -> list[int]:
 
 def view(d, now: int | None = None) -> dict:
     """The `battery` object of a device snapshot."""
+    pct_reported = (d.diagnostics or {}).get("battery_pct") if d.board == "zb-switch" else None
+    if isinstance(pct_reported, (int, float)):       # a device that reports a percentage, not a voltage
+        return {"mv": 0, "percent": int(pct_reported), "state": d.batt_state or "ok", "present": True,
+                "calibrated": False, "cal_permille": 1000}
     state = d.batt_state or ("absent" if not d.voltage_mv else "ok")
     present = state != "absent" and bool(d.voltage_mv)
     pct = None

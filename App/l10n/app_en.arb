@@ -772,5 +772,20 @@
   "deepRule": "Deep sleep needs a report interval of at least 30 s that is more than the awake time plus 10 s.",
   "plantMenu": "Plant menu",
   "readNow": "Read now",
-  "readingRequested": "Reading requested. It arrives in a few seconds."
+  "readingRequested": "Reading requested. It arrives in a few seconds.",
+  "valveTitle": "Valve",
+  "valveOpen": "Open",
+  "valveClose": "Close",
+  "valveStateOpen": "Open",
+  "valveStateClosed": "Closed",
+  "valveOpenTitle": "Open the valve",
+  "valveOpenMinutes": "Stays open for (minutes)",
+  "valveOpenHint": "The hub closes it again after this time (1 to 60 minutes).",
+  "valveBattery": "Battery",
+  "valveCondition": "Valve condition",
+  "valveVolume": "Water this run",
+  "valveRunTime": "Open for",
+  "valveConditionNormal": "Normal",
+  "valveConditionProblem": "Problem: {value}",
+  "@valveConditionProblem": {"placeholders": {"value": {"type": "String"}}}
 }

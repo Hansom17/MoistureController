@@ -827,13 +827,16 @@ class ApiMoistureRepository implements MoistureRepository {
       _send('DELETE', '/devices/$deviceId', null, force ? {'force': true} : null);
 
   @override
-  Future<void> deviceAction(String deviceId, DeviceAction action) =>
+  Future<void> deviceAction(String deviceId, DeviceAction action, {int? seconds}) =>
       _send('POST', '/devices/$deviceId/actions', {
+        'seconds': ?seconds,
         'action': switch (action) {
           DeviceAction.identify => 'identify',
           DeviceAction.reboot => 'reboot',
           DeviceAction.clearSafeMode => 'clear_safe_mode',
           DeviceAction.reportNow => 'report_now',
+          DeviceAction.open => 'open',
+          DeviceAction.close => 'close',
         },
       });
 

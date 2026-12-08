@@ -116,3 +116,43 @@ async def test_the_timer_runs_even_when_on_is_never_confirmed(rig):
     rig.clock.advance(11)
     await rig.hub.tick(); await rig.api.settle()
     assert len(sent(rig, dev)) == n + 1
+
+
+async def test_valve_statistics_and_battery_are_kept(rig):
+    dev = await add_device(rig, entry=switch_entry())
+    await rig.z2m.state(dev, {"state": "OFF", "linkquality": 90, "battery": 8, "valve_abnormal_state": "normal",
+                              "real_time_irrigation_volume": 12.5, "real_time_irrigation_duration": 3})
+    await rig.api.settle()
+    d = rig.api.state["state/devices"][0]
+    assert d["diagnostics"] == {"battery_pct": 8, "valve_state": "normal", "volume_l": 12.5, "run_min": 3}
+    assert d["battery"]["percent"] == 8 and d["battery"]["state"] == "critical" and d["battery"]["present"]
+    assert sorted(a["kind"] for a in rig.api.state["state/alerts_open"]) == ["battery_critical", "battery_low"]
+    await rig.z2m.state(dev, {"state": "OFF", "battery": 90})
+    await rig.api.settle()
+    assert rig.api.state["state/alerts_open"] == []
+
+
+async def test_open_and_close_from_the_device_page(rig):
+    dev, _ = await ready_switch(rig)
+    res = await rig.api.request("device_action", {"device_id": dev, "action": "open", "seconds": 1800}, role="member")
+    assert res["body"]["command"]["status"] == "queued"
+    assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 1800}
+    await rig.z2m.state(dev, {"state": "ON"})
+    await rig.api.settle()
+    assert (await commands(rig))[0].status == "delivered"
+    rig.clock.advance(300)
+    await rig.hub.tick(); await rig.api.settle()
+    assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 1800}          # held open, no timer ran out
+    res = await rig.api.request("device_action", {"device_id": dev, "action": "close"}, role="member")
+    assert sent(rig, dev)[-1] == {"state": "OFF"}
+    await rig.z2m.state(dev, {"state": "OFF"})
+    await rig.api.settle()
+    assert {c.action: c.status for c in await commands(rig)} == {"pump.run": "done", "pump.stop": "done"}
+
+
+async def test_open_is_limited_to_an_hour(rig):
+    dev, _ = await ready_switch(rig)
+    res = await rig.api.request("device_action", {"device_id": dev, "action": "open", "seconds": 7200}, role="member")
+    assert res["error"]["type"] == "safety_limit"
+    res = await rig.api.request("device_action", {"device_id": dev, "action": "open"}, role="member")
+    assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 600}           # the default

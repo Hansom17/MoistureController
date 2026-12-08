@@ -2515,6 +2515,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reading requested. It arrives in a few seconds.'**
   String get readingRequested;
+
+  /// No description provided for @valveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Valve'**
+  String get valveTitle;
+
+  /// No description provided for @valveOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get valveOpen;
+
+  /// No description provided for @valveClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get valveClose;
+
+  /// No description provided for @valveStateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get valveStateOpen;
+
+  /// No description provided for @valveStateClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get valveStateClosed;
+
+  /// No description provided for @valveOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the valve'**
+  String get valveOpenTitle;
+
+  /// No description provided for @valveOpenMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays open for (minutes)'**
+  String get valveOpenMinutes;
+
+  /// No description provided for @valveOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The hub closes it again after this time (1 to 60 minutes).'**
+  String get valveOpenHint;
+
+  /// No description provided for @valveBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get valveBattery;
+
+  /// No description provided for @valveCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Valve condition'**
+  String get valveCondition;
+
+  /// No description provided for @valveVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Water this run'**
+  String get valveVolume;
+
+  /// No description provided for @valveRunTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Open for'**
+  String get valveRunTime;
+
+  /// No description provided for @valveConditionNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get valveConditionNormal;
+
+  /// No description provided for @valveConditionProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem: {value}'**
+  String valveConditionProblem(String value);
 }
 
 class _AppLocalizationsDelegate

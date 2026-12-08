@@ -95,7 +95,8 @@ def _ttl(ttl_s: int | None, d: Device | None = None) -> int:
 
 async def create_pump_run(s: AsyncSession, fx: Effects, now: int, d: Device | None, slot: int, seconds: int, *,
                           source: str, created_by: str | None, request_id: str | None, plant_id: str | None = None,
-                          rule_id: str | None = None, ttl_s: int | None = None) -> Command:
+                          rule_id: str | None = None, ttl_s: int | None = None,
+                          limit_s: int | None = None) -> Command:
     d = _check_device(d)
     if source == "rule" and d.batt_state == "critical":   # a manual run is left to the module, which refuses it itself
         raise HubError("battery_critical", "Battery too low to water",
@@ -103,7 +104,7 @@ async def create_pump_run(s: AsyncSession, fx: Effects, now: int, d: Device | No
     act = pump_config(d, slot)
     if act is None:
         raise HubError("slot_not_actuator", detail=f"slot {slot} is not a pump in the reported configuration")
-    limit = min(int(act.get("max_run_s", HARD_LIMIT_S)), HARD_LIMIT_S)
+    limit = limit_s or min(int(act.get("max_run_s", HARD_LIMIT_S)), HARD_LIMIT_S)
     if not 1 <= seconds <= limit:
         raise HubError("safety_limit", detail=f"1..{limit} s allowed")
     last_end = await _last_run_end(s, d.id, slot)
@@ -124,8 +125,26 @@ async def create_pump_run(s: AsyncSession, fx: Effects, now: int, d: Device | No
     return c
 
 
+async def create_valve_action(s: AsyncSession, fx: Effects, now: int, d: Device, action: str, *,
+                              created_by: str | None, request_id: str | None, seconds: int | None) -> Command:
+    """Open (held open for `seconds`, the hub closes it) or close a valve that is a plain Zigbee switch."""
+    if action == "open":
+        return await create_pump_run(s, fx, now, d, switch.SLOT, int(seconds or switch.DEFAULT_OPEN_S), source="manual",
+                                     created_by=created_by, request_id=request_id, limit_s=switch.MANUAL_MAX_S)
+    c = _new(now, d.id, "pump.stop", {"slot": switch.SLOT}, zb_id=await next_zb_id(s), ttl_s=_ttl(None, d),
+             source="manual", created_by=created_by, request_id=request_id)
+    s.add(c)
+    await s.flush()
+    fx.emit("command", command_view(c))
+    fx.kick(d.id)
+    return c
+
+
 async def create_device_action(s: AsyncSession, fx: Effects, now: int, d: Device | None, action: str, *,
                                created_by: str | None, request_id: str | None, arg: int = 0) -> Command:
+    if switch.is_switch(d) and d.deleted_at is None and action in ("open", "close"):
+        return await create_valve_action(s, fx, now, _check_device(d), action, created_by=created_by,
+                                         request_id=request_id, seconds=arg)
     if action not in DEVICE_ACTIONS:
         raise HubError("validation", detail=f"action must be one of {sorted(DEVICE_ACTIONS)}")
     d = _check_device(d, allow_safe_mode=True)

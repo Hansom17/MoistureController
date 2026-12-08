@@ -1365,4 +1365,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get readingRequested =>
       'Reading requested. It arrives in a few seconds.';
+
+  @override
+  String get valveTitle => 'Valve';
+
+  @override
+  String get valveOpen => 'Open';
+
+  @override
+  String get valveClose => 'Close';
+
+  @override
+  String get valveStateOpen => 'Open';
+
+  @override
+  String get valveStateClosed => 'Closed';
+
+  @override
+  String get valveOpenTitle => 'Open the valve';
+
+  @override
+  String get valveOpenMinutes => 'Stays open for (minutes)';
+
+  @override
+  String get valveOpenHint =>
+      'The hub closes it again after this time (1 to 60 minutes).';
+
+  @override
+  String get valveBattery => 'Battery';
+
+  @override
+  String get valveCondition => 'Valve condition';
+
+  @override
+  String get valveVolume => 'Water this run';
+
+  @override
+  String get valveRunTime => 'Open for';
+
+  @override
+  String get valveConditionNormal => 'Normal';
+
+  @override
+  String valveConditionProblem(String value) {
+    return 'Problem: $value';
+  }
 }

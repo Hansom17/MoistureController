@@ -580,5 +580,19 @@
   "deepRule": "Tiefschlaf braucht ein Meldeintervall von mindestens 30 s, das größer ist als die Wachzeit plus 10 s.",
   "plantMenu": "Pflanzenmenü",
   "readNow": "Jetzt messen",
-  "readingRequested": "Messung angefordert. Der Wert kommt in wenigen Sekunden."
+  "readingRequested": "Messung angefordert. Der Wert kommt in wenigen Sekunden.",
+  "valveTitle": "Ventil",
+  "valveOpen": "Öffnen",
+  "valveClose": "Schließen",
+  "valveStateOpen": "Offen",
+  "valveStateClosed": "Geschlossen",
+  "valveOpenTitle": "Ventil öffnen",
+  "valveOpenMinutes": "Bleibt offen für (Minuten)",
+  "valveOpenHint": "Der Hub schließt es nach dieser Zeit wieder (1 bis 60 Minuten).",
+  "valveBattery": "Batterie",
+  "valveCondition": "Zustand des Ventils",
+  "valveVolume": "Wasser in diesem Lauf",
+  "valveRunTime": "Offen seit",
+  "valveConditionNormal": "Normal",
+  "valveConditionProblem": "Problem: {value}"
 }

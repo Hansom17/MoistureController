@@ -121,7 +121,7 @@ abstract interface class MoistureRepository {
 
   /// Needs [reauth]. A device that cannot be reached is removed with [force].
   Future<void> deleteDevice(String deviceId, {bool force = false});
-  Future<void> deviceAction(String deviceId, DeviceAction action);
+  Future<void> deviceAction(String deviceId, DeviceAction action, {int? seconds});
 
   /// Admin: sets the battery correction from a multimeter reading in millivolts (the hub refuses more than 10 % off).
   Future<void> calibrateBattery(String deviceId, int measuredMv);

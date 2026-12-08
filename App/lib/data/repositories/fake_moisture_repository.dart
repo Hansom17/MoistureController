@@ -768,8 +768,10 @@ class FakeMoistureRepository implements MoistureRepository {
   });
 
   @override
-  Future<void> deviceAction(String deviceId, DeviceAction action) => _delay(() {
-    _require(action == DeviceAction.identify || action == DeviceAction.reportNow ? Role.member : Role.admin);
+  Future<void> deviceAction(String deviceId, DeviceAction action, {int? seconds}) => _delay(() {
+    _require(const [DeviceAction.identify, DeviceAction.reportNow, DeviceAction.open, DeviceAction.close].contains(action)
+        ? Role.member
+        : Role.admin);
     if (action == DeviceAction.reportNow) { // the module samples again: the readings of its plants are fresh
       final now = _clock();
       for (var i = 0; i < _plants.length; i++) {

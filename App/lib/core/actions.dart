@@ -73,8 +73,8 @@ class Actions {
     _ref.invalidate(plantsProvider);
   }
 
-  Future<void> deviceAction(String id, DeviceAction action) async {
-    await _ref.read(repositoryProvider).deviceAction(id, action);
+  Future<void> deviceAction(String id, DeviceAction action, {int? seconds}) async {
+    await _ref.read(repositoryProvider).deviceAction(id, action, seconds: seconds);
     _ref.invalidate(devicesProvider);
   }
 

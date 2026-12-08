@@ -165,7 +165,11 @@ class Ingest:
                 elif isinstance(m, SwitchState) and switch.is_switch(d):
                     if m.linkquality is not None:
                         d.link_quality = m.linkquality
-                    await switch.apply_state(s, fx, now, d, m.on)
+                    await switch.apply_state(s, fx, now, d, m.on, m.attrs)
+                    pct = m.attrs.get("battery_pct")
+                    if isinstance(pct, (int, float)):
+                        d.batt_state = switch.battery_state(int(pct))
+                        await self._battery_alerts(s, fx, now, d)
                     d.last_seen_at = now
                     if d.status in OFFLINE_STATES:
                         d.status = "online"

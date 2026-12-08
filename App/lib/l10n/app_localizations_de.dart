@@ -1371,4 +1371,49 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get readingRequested =>
       'Messung angefordert. Der Wert kommt in wenigen Sekunden.';
+
+  @override
+  String get valveTitle => 'Ventil';
+
+  @override
+  String get valveOpen => 'Öffnen';
+
+  @override
+  String get valveClose => 'Schließen';
+
+  @override
+  String get valveStateOpen => 'Offen';
+
+  @override
+  String get valveStateClosed => 'Geschlossen';
+
+  @override
+  String get valveOpenTitle => 'Ventil öffnen';
+
+  @override
+  String get valveOpenMinutes => 'Bleibt offen für (Minuten)';
+
+  @override
+  String get valveOpenHint =>
+      'Der Hub schließt es nach dieser Zeit wieder (1 bis 60 Minuten).';
+
+  @override
+  String get valveBattery => 'Batterie';
+
+  @override
+  String get valveCondition => 'Zustand des Ventils';
+
+  @override
+  String get valveVolume => 'Wasser in diesem Lauf';
+
+  @override
+  String get valveRunTime => 'Offen seit';
+
+  @override
+  String get valveConditionNormal => 'Normal';
+
+  @override
+  String valveConditionProblem(String value) {
+    return 'Problem: $value';
+  }
 }

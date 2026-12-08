@@ -19,6 +19,9 @@ SLOT = 0
 DEFAULT_MAX_RUN_S = 120
 OFF_GRACE_S = 5              # a pump switched on by hand: past the run limit before the hub switches it off
 OFF_RESEND_S = 15
+LOW_PCT, CRITICAL_PCT = 20, 10   # the valve reports its battery in percent
+MANUAL_MAX_S = 3600          # the longest a valve is held open from the app
+DEFAULT_OPEN_S = 600
 DEFAULT_TTL_S = 120          # a plain switch has no device-side expiry: a late start of the pump is worse than none
 
 
@@ -58,6 +61,10 @@ def is_on(d: Device) -> bool:
     return bool(((d.slots or {}).get(str(SLOT)) or {}).get("raw"))
 
 
+def battery_state(pct: int) -> str:
+    return "critical" if pct <= CRITICAL_PCT else "low" if pct <= LOW_PCT else "ok"
+
+
 def run_payload(c: Command) -> dict:
     """The /set payload for a command to a switch."""
     if c.action == "pump.run":
@@ -67,13 +74,15 @@ def run_payload(c: Command) -> dict:
     raise ValueError(c.action)
 
 
-async def apply_state(s: AsyncSession, fx: Effects, now: int, d: Device, on: bool) -> None:
+async def apply_state(s: AsyncSession, fx: Effects, now: int, d: Device, on: bool, attrs: dict | None = None) -> None:
     """A reported state: remember it and move the commands of the device along."""
     from .commands import command_view
     prev = (d.slots or {}).get(str(SLOT)) or {}
     changed = bool(prev.get("raw")) != on or not prev
     d.slots = {**(d.slots or {}), str(SLOT): {"type": "pump", "value": 1 if on else 0, "raw": 1 if on else 0,
                                               "error": "ok", "ts": now if changed else prev.get("ts", now)}}
+    if attrs:
+        d.diagnostics = {**(d.diagnostics or {}), **attrs}
     cmds = (await s.execute(select(Command).where(
         Command.device_id == d.id, Command.action.in_(("pump.run", "pump.stop", "cmd.cancel")),
         Command.status.in_(("queued", "delivered", "cancelling"))))).scalars().all()

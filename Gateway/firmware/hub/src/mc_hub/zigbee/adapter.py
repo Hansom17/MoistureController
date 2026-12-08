@@ -4,6 +4,10 @@ import re
 from .messages import CmdAck, ConfigState, Event, SlotReading, Status, SwitchState, Telemetry
 
 SLOT = re.compile(r"^slot(\d)_(type|value|raw|error)$")
+# what a Zigbee valve (Sonoff SWV) reports besides its state -> the key it is kept under in the device's diagnostics
+VALVE_ATTRS = {"battery": "battery_pct", "valve_abnormal_state": "valve_state", "child_lock": "child_lock",
+               "real_time_irrigation_duration": "run_min", "real_time_irrigation_volume": "volume_l",
+               "actual_irrigation_amount": "session_volume_l"}
 DIAG = ("uptime_s", "boot_reason", "reset_count", "rejoin_count", "last_error", "free_heap",
         "wake_reason", "awake_ms", "poll_fail_count", "next_wake_s")
 
@@ -39,7 +43,8 @@ def normalize(p: dict) -> list:
         out.append(CmdAck(n=int(ack["n"]), cmd_id=int(ack["cmd_id"]), state=str(ack.get("state", "")),
                           reason=str(ack.get("reason", "none")), ends_in_s=ack.get("ends_in_s")))
     if p.get("state") in ("ON", "OFF"):
-        out.append(SwitchState(on=p["state"] == "ON", linkquality=p.get("linkquality")))
+        out.append(SwitchState(on=p["state"] == "ON", linkquality=p.get("linkquality"),
+                               attrs={VALVE_ATTRS[k]: p[k] for k in VALVE_ATTRS if p.get(k) is not None}))
     if "cfg_rev" in p and p["cfg_rev"] is not None:
         out.append(ConfigState(cfg_rev=int(p["cfg_rev"]), cfg_result=p.get("cfg_result"), cfg_error=p.get("cfg_error")))
     return out
