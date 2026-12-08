@@ -1370,26 +1370,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get valveTitle => 'Valve';
 
   @override
-  String get valveOpen => 'Open';
-
-  @override
-  String get valveClose => 'Close';
-
-  @override
   String get valveStateOpen => 'Open';
 
   @override
   String get valveStateClosed => 'Closed';
-
-  @override
-  String get valveOpenTitle => 'Open the valve';
-
-  @override
-  String get valveOpenMinutes => 'Stays open for (minutes)';
-
-  @override
-  String get valveOpenHint =>
-      'The hub closes it again after this time (1 to 60 minutes).';
 
   @override
   String get valveBattery => 'Battery';
@@ -1480,4 +1464,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String alertValveFailSafe(String subject) {
     return '$subject: closed by the safety timeout';
   }
+
+  @override
+  String valveLastSeen(String ago) {
+    return 'Last seen $ago';
+  }
+
+  @override
+  String get valveOpenNoTimer => 'Open, no timer set';
+
+  @override
+  String valveClosesIn(String time) {
+    return 'Closes in $time';
+  }
+
+  @override
+  String valveSoFar(String volume) {
+    return '$volume L so far';
+  }
+
+  @override
+  String get valveCloseNow => 'Close now';
+
+  @override
+  String valveMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String valveOpenFor(int minutes) {
+    return 'Open for $minutes min';
+  }
+
+  @override
+  String get valveUnreachable =>
+      'The valve is not reachable. A command waits until it is back, and is dropped after two minutes.';
+
+  @override
+  String get valveSignalGood => 'Good';
+
+  @override
+  String get valveSignalFair => 'Fair';
+
+  @override
+  String get valveSignalWeak => 'Weak';
+
+  @override
+  String get valveLastRun => 'Last run';
+
+  @override
+  String get valveUsedBy => 'Used by';
+
+  @override
+  String get valveNoPlants =>
+      'No plant uses this valve yet. Choose it as the pump when you edit a plant.';
+
+  @override
+  String get valveModel => 'Model';
 }

@@ -124,7 +124,7 @@ async def test_valve_statistics_and_battery_are_kept(rig):
                               "real_time_irrigation_volume": 12.5, "real_time_irrigation_duration": 3})
     await rig.api.settle()
     d = rig.api.state["state/devices"][0]
-    assert d["diagnostics"] == {"battery_pct": 8, "valve_state": "normal", "volume_l": 12.5, "run_min": 3}
+    assert d["diagnostics"] == {"battery_pct": 8, "valve_state": "normal", "volume_l": 12.5, "run_min": 3, "closes_at": None}
     assert d["battery"]["percent"] == 8 and d["battery"]["state"] == "critical" and d["battery"]["present"]
     assert sorted(a["kind"] for a in rig.api.state["state/alerts_open"]) == ["battery_critical", "battery_low"]
     await rig.z2m.state(dev, {"state": "OFF", "battery": 90})
@@ -140,6 +140,7 @@ async def test_open_and_close_from_the_device_page(rig):
     await rig.z2m.state(dev, {"state": "ON"})
     await rig.api.settle()
     assert (await commands(rig))[0].status == "delivered"
+    assert rig.api.state["state/devices"][0]["diagnostics"]["closes_at"] == int(rig.clock.now()) + 1800
     rig.clock.advance(300)
     await rig.hub.tick(); await rig.api.settle()
     assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 1800}          # held open, no timer ran out
@@ -148,6 +149,7 @@ async def test_open_and_close_from_the_device_page(rig):
     await rig.z2m.state(dev, {"state": "OFF"})
     await rig.api.settle()
     assert {c.action: c.status for c in await commands(rig)} == {"pump.run": "done", "pump.stop": "done"}
+    assert rig.api.state["state/devices"][0]["diagnostics"]["closes_at"] is None
 
 
 async def test_open_is_limited_to_an_hour(rig):

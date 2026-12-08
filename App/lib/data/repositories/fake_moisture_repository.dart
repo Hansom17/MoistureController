@@ -50,6 +50,7 @@ class FakeMoistureRepository implements MoistureRepository {
   final _audit = <AuditEntry>[];
   final _plants = <Plant>[];
   final _devices = <Device>[];
+  final _valveTimers = <String, Timer>{};
   final _configs = <String, DeviceConfigBody>{};
   final _commands = <Command>[];
   final _rules = <Rule>[];
@@ -728,6 +729,8 @@ class FakeMoistureRepository implements MoistureRepository {
     String? configError,
     Battery? battery,
     PowerMode? powerMode,
+    Map<String, Object?>? diagnostics,
+    Map<int, int>? latestRaw,
   }) => Device(
     id: d.id,
     name: name ?? d.name,
@@ -745,9 +748,9 @@ class FakeMoistureRepository implements MoistureRepository {
     reportedRev: reportedRev ?? d.reportedRev,
     configError: configError ?? d.configError,
     slots: slots ?? d.slots,
-    diagnostics: d.diagnostics,
+    diagnostics: diagnostics ?? d.diagnostics,
     powerMode: powerMode ?? d.powerMode,
-    latestRaw: d.latestRaw,
+    latestRaw: latestRaw ?? d.latestRaw,
   );
 
   @override
@@ -787,12 +790,39 @@ class FakeMoistureRepository implements MoistureRepository {
         }
       }
     }
+    if (action == DeviceAction.open || action == DeviceAction.close) {
+      final open = action == DeviceAction.open;
+      final s = seconds ?? 600;
+      _valveTimers.remove(deviceId)?.cancel(); // the hub's timer: a new open replaces it, a close ends it
+      _setValve(deviceId, open: open, closesAt: open ? _clock().add(Duration(seconds: s)) : null);
+      if (open) {
+        _valveTimers[deviceId] = Timer(Duration(seconds: s), () => _setValve(deviceId, open: false, closesAt: null));
+        _timers.add(_valveTimers[deviceId]!);
+      }
+    }
     if (action == DeviceAction.clearSafeMode) {
       final i = _devices.indexWhere((d) => d.id == deviceId);
       _devices[i] = _copy(_devices[i], status: DeviceStatus.online);
       _emit(LiveEvent(LiveEventKind.device, entityId: deviceId));
     }
   });
+
+  /// The demo valve opens or closes; `closes_at` is when the hub would close it (unix seconds).
+  void _setValve(String id, {required bool open, DateTime? closesAt}) {
+    final i = _devices.indexWhere((d) => d.id == id);
+    if (i < 0) return;
+    final d = _devices[i];
+    _devices[i] = _copy(
+      d,
+      latestRaw: {0: open ? 1 : 0},
+      diagnostics: {
+        ...d.diagnostics,
+        'closes_at': closesAt == null ? null : closesAt.millisecondsSinceEpoch ~/ 1000,
+        if (open) ...{'session_volume_l': 0, 'run_min': 0},
+      },
+    );
+    _emit(LiveEvent(LiveEventKind.device, entityId: id));
+  }
 
   @override
   Future<List<Map<String, Object?>>> deviceEvents(String deviceId) => _delay(
@@ -936,6 +966,52 @@ class FakeMoistureRepository implements MoistureRepository {
       device('d5', 'Greenhouse', DeviceStatus.safeMode, safeReason: 'crash_loop'),
     ]);
 
+    // a Zigbee valve used as a pump (no module, no configuration)
+    String iso(DateTime t) => '${t.toIso8601String().substring(0, 19)}+01:00';
+    final hour = DateTime(now.year, now.month, now.day, now.hour);
+    final day = DateTime(now.year, now.month, now.day);
+    final byHour = [
+      for (var i = 24; i >= 1; i--)
+        (() {
+          final at = hour.subtract(Duration(hours: i));
+          final ran = at.hour == 6 || at.hour == 19;
+          return {'start': iso(at), 'end': iso(at.add(const Duration(hours: 1))), 'duration': ran ? 8 : 0, 'volume': ran ? 24 : 0};
+        })(),
+    ];
+    final byDay = [
+      for (var i = 30; i >= 1; i--)
+        (() {
+          final at = day.subtract(Duration(days: i));
+          final liters = i % 7 == 0 ? 0 : 30 + (i * 7) % 40;
+          return {'start': iso(at), 'end': iso(at.add(const Duration(days: 1))), 'duration': liters ~/ 3, 'volume': liters};
+        })(),
+    ];
+    final byMonth = [
+      for (var i = 6; i >= 1; i--)
+        (() {
+          final at = DateTime(now.year, now.month - i);
+          final liters = 600 + (i * 137) % 500;
+          return {'start': iso(at), 'end': iso(DateTime(at.year, at.month + 1)), 'duration': liters ~/ 3, 'volume': liters};
+        })(),
+    ];
+    _devices.add(
+      Device(
+        id: 'd6', name: 'Garden valve', status: DeviceStatus.online, configSync: ConfigSync.inSync, model: 'SWV-ZFE',
+        board: 'zb-switch', firmware: '1.0.7', lastSeen: ago(const Duration(minutes: 1)), linkQuality: 190,
+        battery: const Battery(state: BatteryState.ok, percent: 87),
+        slots: const [SlotConfig(slot: 0, module: 'pump', port: 'ON/OFF', maxRunS: 120)],
+        latestRaw: const {0: 0},
+        diagnostics: {
+          'battery_pct': 87, 'valve_state': 'normal', 'volume_l': 24, 'run_min': 8, 'closes_at': null,
+          'alarm_settings': const {
+            'enable_alarm_water_shortage': true, 'enable_alarm_water_leak': true, 'enable_water_shortage_auto_close': false,
+            'alarm_water_shortage_duration': 5, 'alarm_water_leak_duration': 2,
+          },
+          'rec_24h': byHour, 'rec_30d': byDay, 'rec_6m': byMonth,
+        },
+      ),
+    );
+
     Plant plant(String id, String name, String device, int sensorSlot, double? value, Trend trend, Duration seen, {bool pump = true}) {
       _curves[id] = _Curve(value ?? 50, now);
       return Plant(
@@ -953,8 +1029,13 @@ class FakeMoistureRepository implements MoistureRepository {
       plant('p4', 'Geranium', 'd3', 0, 35, Trend.falling, const Duration(minutes: 40)),
       plant('p5', 'Aloe', 'd4', 0, 22, Trend.steady, const Duration(days: 2), pump: false),
       plant('p6', 'Tomatoes', 'd5', 0, null, Trend.steady, Duration.zero),
+      Plant(
+        id: 'p7', name: 'Raised bed', pump: const SlotRef(deviceId: 'd6', slot: 0), moisturePercent: null,
+        trend: Trend.steady, lastReadingAt: null, maxRunS: 120,
+      ),
     ]);
 
+    _curves['p7'] = _Curve(41, now);
     _rules.add(
       const Rule(id: 'r1', plantId: 'p1', belowPercent: 25, waterSeconds: 10, cooldownS: 21600, maxPerDay: 2, enabled: true),
     );

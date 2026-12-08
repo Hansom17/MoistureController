@@ -2522,18 +2522,6 @@ abstract class AppLocalizations {
   /// **'Valve'**
   String get valveTitle;
 
-  /// No description provided for @valveOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
-  String get valveOpen;
-
-  /// No description provided for @valveClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get valveClose;
-
   /// No description provided for @valveStateOpen.
   ///
   /// In en, this message translates to:
@@ -2545,24 +2533,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Closed'**
   String get valveStateClosed;
-
-  /// No description provided for @valveOpenTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the valve'**
-  String get valveOpenTitle;
-
-  /// No description provided for @valveOpenMinutes.
-  ///
-  /// In en, this message translates to:
-  /// **'Stays open for (minutes)'**
-  String get valveOpenMinutes;
-
-  /// No description provided for @valveOpenHint.
-  ///
-  /// In en, this message translates to:
-  /// **'The hub closes it again after this time (1 to 60 minutes).'**
-  String get valveOpenHint;
 
   /// No description provided for @valveBattery.
   ///
@@ -2719,6 +2689,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{subject}: closed by the safety timeout'**
   String alertValveFailSafe(String subject);
+
+  /// No description provided for @valveLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {ago}'**
+  String valveLastSeen(String ago);
+
+  /// No description provided for @valveOpenNoTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open, no timer set'**
+  String get valveOpenNoTimer;
+
+  /// No description provided for @valveClosesIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes in {time}'**
+  String valveClosesIn(String time);
+
+  /// No description provided for @valveSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{volume} L so far'**
+  String valveSoFar(String volume);
+
+  /// No description provided for @valveCloseNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Close now'**
+  String get valveCloseNow;
+
+  /// No description provided for @valveMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String valveMinutes(int minutes);
+
+  /// No description provided for @valveOpenFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Open for {minutes} min'**
+  String valveOpenFor(int minutes);
+
+  /// No description provided for @valveUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The valve is not reachable. A command waits until it is back, and is dropped after two minutes.'**
+  String get valveUnreachable;
+
+  /// No description provided for @valveSignalGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get valveSignalGood;
+
+  /// No description provided for @valveSignalFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get valveSignalFair;
+
+  /// No description provided for @valveSignalWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak'**
+  String get valveSignalWeak;
+
+  /// No description provided for @valveLastRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last run'**
+  String get valveLastRun;
+
+  /// No description provided for @valveUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by'**
+  String get valveUsedBy;
+
+  /// No description provided for @valveNoPlants.
+  ///
+  /// In en, this message translates to:
+  /// **'No plant uses this valve yet. Choose it as the pump when you edit a plant.'**
+  String get valveNoPlants;
+
+  /// No description provided for @valveModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get valveModel;
 }
 
 class _AppLocalizationsDelegate
