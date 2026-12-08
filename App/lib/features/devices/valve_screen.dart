@@ -55,7 +55,22 @@ class _ValveScreenState extends ConsumerState<ValveScreen> {
 
   bool get _isOpen => device.latestRaw[0] == 1;
 
-  int? get _closesAt => (device.diagnostics['closes_at'] as num?)?.toInt();
+  /// When the hub closes the valve, in unix seconds. The api sends it as an ISO date (it turns every `*_at` into
+  /// one); a plain number is accepted too.
+  int? get _closesAt {
+    final v = device.diagnostics['closes_at'];
+    if (v is num) return v.toInt();
+    if (v is String) {
+      final at = DateTime.tryParse(v);
+      return at == null ? null : at.millisecondsSinceEpoch ~/ 1000;
+    }
+    return null;
+  }
+
+  num? _figure(String key) {
+    final v = device.diagnostics[key];
+    return v is num ? v : null;
+  }
 
   @override
   void initState() {
@@ -132,7 +147,7 @@ class _ValveScreenState extends ConsumerState<ValveScreen> {
     final theme = Theme.of(context);
     final status = StatusColors.of(context);
     final left = _remainingS;
-    final run = (device.diagnostics['session_volume_l'] ?? device.diagnostics['volume_l']) as num?;
+    final run = _figure('session_volume_l') ?? _figure('volume_l');
     final progress = left == null || _totalS == null || _totalS == 0 ? null : left / _totalS!;
     final allowed = can(widget.role, AppAction.identifyDevice);
 
@@ -273,7 +288,7 @@ class _ValveScreenState extends ConsumerState<ValveScreen> {
         : lq >= 75
         ? (l.valveSignalFair, status.warning)
         : (l.valveSignalWeak, status.error);
-    final condition = d['valve_state'] as String?;
+    final condition = d['valve_state'] is String ? d['valve_state'] as String : null;
     final problem = condition != null && condition != 'normal';
 
     return Column(
@@ -340,7 +355,7 @@ class _ValveScreenState extends ConsumerState<ValveScreen> {
   /// The water of the run in progress, or of the most recent run in the hourly records.
   String _lastRunText(BuildContext context) {
     final d = device.diagnostics;
-    final live = (d['session_volume_l'] ?? d['volume_l']) as num?;
+    final live = _figure('session_volume_l') ?? _figure('volume_l');
     if (_isOpen) return live == null ? '—' : '${_trim(live)} L';
     final last = _records(d['rec_24h']).where((r) => r.volume > 0).lastOrNull;
     if (last != null) return '${_trim(last.volume)} L';

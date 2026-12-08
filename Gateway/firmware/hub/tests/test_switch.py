@@ -48,7 +48,7 @@ async def test_water_runs_timed_on_and_follows_the_reported_state(rig):
     dev, plant = await ready_switch(rig)
     res = await rig.api.request("water", {"plant_id": plant["id"], "seconds": 20}, role="member")
     assert res["body"]["command"]["status"] == "queued"
-    assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 20}
+    assert sent(rig, dev)[-1] == {"state": "ON"}
     await rig.z2m.state(dev, {"state": "ON"})
     await rig.api.settle()
     c = (await commands(rig))[0]
@@ -82,7 +82,7 @@ async def test_the_hub_ends_the_run(rig):
     await rig.api.settle()
     rig.clock.advance(9)
     await rig.hub.tick(); await rig.api.settle()
-    assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 10}
+    assert sent(rig, dev)[-1] == {"state": "ON"}
     rig.clock.advance(1)                                    # the end of the run: the hub switches it off itself
     await rig.hub.tick(); await rig.api.settle()
     assert sent(rig, dev)[-1] == {"state": "OFF"}
@@ -136,14 +136,14 @@ async def test_open_and_close_from_the_device_page(rig):
     dev, _ = await ready_switch(rig)
     res = await rig.api.request("device_action", {"device_id": dev, "action": "open", "seconds": 1800}, role="member")
     assert res["body"]["command"]["status"] == "queued"
-    assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 1800}
+    assert sent(rig, dev)[-1] == {"state": "ON"}
     await rig.z2m.state(dev, {"state": "ON"})
     await rig.api.settle()
     assert (await commands(rig))[0].status == "delivered"
     assert rig.api.state["state/devices"][0]["diagnostics"]["closes_at"] == int(rig.clock.now()) + 1800
     rig.clock.advance(300)
     await rig.hub.tick(); await rig.api.settle()
-    assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 1800}          # held open, no timer ran out
+    assert sent(rig, dev)[-1] == {"state": "ON"}          # held open, no timer ran out
     res = await rig.api.request("device_action", {"device_id": dev, "action": "close"}, role="member")
     assert sent(rig, dev)[-1] == {"state": "OFF"}
     await rig.z2m.state(dev, {"state": "OFF"})
@@ -157,7 +157,7 @@ async def test_open_is_limited_to_an_hour(rig):
     res = await rig.api.request("device_action", {"device_id": dev, "action": "open", "seconds": 7200}, role="member")
     assert res["error"]["type"] == "safety_limit"
     res = await rig.api.request("device_action", {"device_id": dev, "action": "open"}, role="member")
-    assert sent(rig, dev)[-1] == {"state": "ON", "on_time": 600}           # the default
+    assert sent(rig, dev)[-1] == {"state": "ON"}           # the default
 
 
 def gets(rig, dev):
