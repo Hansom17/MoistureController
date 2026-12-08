@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/actions.dart';
 import '../../core/app_data.dart';
@@ -15,6 +14,7 @@ import '../../ui/reauth.dart';
 import '../../ui/status_chip.dart';
 import 'battery_card.dart';
 import 'devices_screen.dart';
+import 'valve_card.dart';
 
 class DeviceDetailScreen extends StatelessWidget {
   const DeviceDetailScreen({super.key, required this.deviceId});
@@ -104,7 +104,7 @@ class _DeviceBody extends ConsumerWidget {
         ],
         if (isValve && !device.isNew) ...[
           const SizedBox(height: Spacing.md),
-          _ValveCard(role: role, device: device, row: row),
+          ValveCard(role: role, device: device, row: row),
         ],
         const SizedBox(height: Spacing.md),
         SectionCard(
@@ -312,120 +312,5 @@ class _Events extends ConsumerWidget {
               ),
       ),
     );
-  }
-}
-
-/// A Zigbee valve used as a pump: its state, statistics and the open/close buttons.
-class _ValveCard extends ConsumerWidget {
-  const _ValveCard({required this.role, required this.device, required this.row});
-
-  final Role role;
-  final Device device;
-  final Widget Function(String, String) row;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final d = device.diagnostics;
-    final isOpen = device.latestRaw[0] == 1;
-    final pct = device.battery?.percent;
-    final condition = d['valve_state'] as String?;
-    final volume = d['volume_l'] as num?;
-    final minutes = d['run_min'] as num?;
-
-    return SectionCard(
-      title: l.valveTitle,
-      trailing: StatusChip(
-        kind: isOpen ? StatusKind.ok : StatusKind.sleeping,
-        label: isOpen ? l.valveStateOpen : l.valveStateClosed,
-        icon: isOpen ? Icons.water_drop : Icons.water_drop_outlined,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          row(l.valveBattery, pct == null ? '—' : '$pct %'),
-          row(
-            l.valveCondition,
-            condition == null
-                ? '—'
-                : condition == 'normal'
-                ? l.valveConditionNormal
-                : l.valveConditionProblem(condition),
-          ),
-          if (isOpen && minutes != null) row(l.valveRunTime, '$minutes min'),
-          if (volume != null) row(l.valveVolume, '$volume L'),
-          const SizedBox(height: Spacing.md),
-          RoleGate(
-            role: role,
-            action: AppAction.identifyDevice,
-            builder: (context, allowed) => Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.water_drop),
-                    label: Text(l.valveOpen),
-                    onPressed: allowed ? () => _open(context, ref) : null,
-                  ),
-                ),
-                const SizedBox(width: Spacing.md),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.block),
-                    label: Text(l.valveClose),
-                    onPressed: allowed ? () => _send(context, ref, DeviceAction.close) : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _open(BuildContext context, WidgetRef ref) async {
-    final l = context.l10n;
-    final controller = TextEditingController(text: '10');
-    final minutes = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.valveOpenTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l.valveOpenMinutes),
-            ),
-            const SizedBox(height: Spacing.sm),
-            Text(l.valveOpenHint, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
-          FilledButton(
-            onPressed: () {
-              final m = int.tryParse(controller.text.trim());
-              if (m != null && m >= 1 && m <= 60) Navigator.pop(context, m);
-            },
-            child: Text(l.valveOpen),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (minutes != null && context.mounted) await _send(context, ref, DeviceAction.open, seconds: minutes * 60);
-  }
-
-  Future<void> _send(BuildContext context, WidgetRef ref, DeviceAction action, {int? seconds}) async {
-    try {
-      await ref.read(actionsProvider).deviceAction(device.id, action, seconds: seconds);
-      if (context.mounted) showSnackBar(context, context.l10n.deviceActionSent);
-    } catch (e) {
-      if (context.mounted) showErrorSnackBar(context, e);
-    }
   }
 }

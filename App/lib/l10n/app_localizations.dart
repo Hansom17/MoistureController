@@ -2599,6 +2599,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Problem: {value}'**
   String valveConditionProblem(String value);
+
+  /// No description provided for @valveHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage history'**
+  String get valveHistoryTitle;
+
+  /// No description provided for @valveRange24h.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours'**
+  String get valveRange24h;
+
+  /// No description provided for @valveRange30d.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get valveRange30d;
+
+  /// No description provided for @valveRange6m.
+  ///
+  /// In en, this message translates to:
+  /// **'6 months'**
+  String get valveRange6m;
+
+  /// No description provided for @valveHistoryRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from the valve'**
+  String get valveHistoryRefresh;
+
+  /// No description provided for @valveHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records yet. Tap the button to read them from the valve.'**
+  String get valveHistoryEmpty;
+
+  /// No description provided for @valveHistoryTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{volume} L in {minutes} min'**
+  String valveHistoryTotal(String volume, String minutes);
+
+  /// No description provided for @valveAlarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarms'**
+  String get valveAlarms;
+
+  /// No description provided for @valveAlarmsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm settings'**
+  String get valveAlarmsEdit;
+
+  /// No description provided for @valveAlarmShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert on water shortage'**
+  String get valveAlarmShortage;
+
+  /// No description provided for @valveAlarmLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert on water leakage'**
+  String get valveAlarmLeak;
+
+  /// No description provided for @valveAutoClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the valve on water shortage'**
+  String get valveAutoClose;
+
+  /// No description provided for @valveShortageMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortage after (minutes, 1 to 10)'**
+  String get valveShortageMinutes;
+
+  /// No description provided for @valveLeakMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Leakage after (minutes, 1 to 3)'**
+  String get valveLeakMinutes;
+
+  /// No description provided for @valveAlarmsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The valve has not reported its alarm settings yet.'**
+  String get valveAlarmsUnknown;
+
+  /// No description provided for @valveAlarmsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get valveAlarmsOn;
+
+  /// No description provided for @valveAlarmsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get valveAlarmsOff;
+
+  /// No description provided for @alertValveWaterShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}: water shortage'**
+  String alertValveWaterShortage(String subject);
+
+  /// No description provided for @alertValveWaterLeakage.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}: water leakage'**
+  String alertValveWaterLeakage(String subject);
+
+  /// No description provided for @alertValveFailSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}: closed by the safety timeout'**
+  String alertValveFailSafe(String subject);
 }
 
 class _AppLocalizationsDelegate

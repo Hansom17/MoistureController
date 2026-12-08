@@ -841,6 +841,14 @@ class ApiMoistureRepository implements MoistureRepository {
       });
 
   @override
+  Future<void> valveHistory(String deviceId, String range) =>
+      _send('POST', '/devices/$deviceId/valve/history', {'range': range});
+
+  @override
+  Future<void> valveAlarms(String deviceId, Map<String, Object> settings) =>
+      _send('PUT', '/devices/$deviceId/valve/alarms', settings);
+
+  @override
   Future<List<Map<String, Object?>>> deviceEvents(String deviceId) async {
     final r = _map(await _get('/devices/$deviceId/events', {'limit': 50}));
     return [for (final e in _list(r['items']).cast<Map>()) e.cast<String, Object?>()];
@@ -881,6 +889,9 @@ class ApiMoistureRepository implements MoistureRepository {
     'command_failed': AlertKind.commandFailed,
     'device_safe_mode': AlertKind.safeMode,
     'zigbee_offline': AlertKind.zigbeeOffline,
+    'valve_water_shortage': AlertKind.valveWaterShortage,
+    'valve_water_leakage': AlertKind.valveWaterLeakage,
+    'valve_fail_safe': AlertKind.valveFailSafe,
   };
 
   @override

@@ -7,7 +7,10 @@ SLOT = re.compile(r"^slot(\d)_(type|value|raw|error)$")
 # what a Zigbee valve (Sonoff SWV) reports besides its state -> the key it is kept under in the device's diagnostics
 VALVE_ATTRS = {"battery": "battery_pct", "valve_abnormal_state": "valve_state", "child_lock": "child_lock",
                "real_time_irrigation_duration": "run_min", "real_time_irrigation_volume": "volume_l",
-               "actual_irrigation_amount": "session_volume_l"}
+               "actual_irrigation_amount": "session_volume_l", "hour_irrigation_duration": "hour_min",
+               "hour_irrigation_volume": "hour_volume_l", "valve_alarm_settings": "alarm_settings",
+               "24_hours_records": "rec_24h", "30_days_records": "rec_30d", "180_days_records": "rec_6m"}
+RESETTABLE = ("actual_irrigation_amount",)      # reported as null when a new run starts: that clears the old value
 DIAG = ("uptime_s", "boot_reason", "reset_count", "rejoin_count", "last_error", "free_heap",
         "wake_reason", "awake_ms", "poll_fail_count", "next_wake_s")
 
@@ -44,7 +47,7 @@ def normalize(p: dict) -> list:
                           reason=str(ack.get("reason", "none")), ends_in_s=ack.get("ends_in_s")))
     if p.get("state") in ("ON", "OFF"):
         out.append(SwitchState(on=p["state"] == "ON", linkquality=p.get("linkquality"),
-                               attrs={VALVE_ATTRS[k]: p[k] for k in VALVE_ATTRS if p.get(k) is not None}))
+                               attrs={VALVE_ATTRS[k]: p[k] for k in VALVE_ATTRS if p.get(k) is not None or (k in RESETTABLE and k in p)}))
     if "cfg_rev" in p and p["cfg_rev"] is not None:
         out.append(ConfigState(cfg_rev=int(p["cfg_rev"]), cfg_result=p.get("cfg_result"), cfg_error=p.get("cfg_error")))
     return out

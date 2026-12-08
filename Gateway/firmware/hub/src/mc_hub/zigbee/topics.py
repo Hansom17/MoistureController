@@ -24,6 +24,7 @@ class Z2MTopics:
     def device_availability(self) -> str: return f"{self.base}/+/availability"
 
     def set(self, name: str) -> str: return f"{self.base}/{name}/set"
+    def get(self, name: str) -> str: return f"{self.base}/{name}/get"
     def request(self, what: str) -> str: return f"{self.base}/bridge/request/{what}"
 
     def parse(self, topic: str) -> tuple[str, str] | None:

@@ -121,6 +121,21 @@ class _AlertTile extends ConsumerWidget {
         l.alertZigbeeOffline,
         status.error,
       ),
+      AlertKind.valveWaterShortage => (
+        Icons.water_drop_outlined,
+        l.alertValveWaterShortage(alert.subject),
+        status.warning,
+      ),
+      AlertKind.valveWaterLeakage => (
+        Icons.water_damage_outlined,
+        l.alertValveWaterLeakage(alert.subject),
+        status.error,
+      ),
+      AlertKind.valveFailSafe => (
+        Icons.timer_off_outlined,
+        l.alertValveFailSafe(alert.subject),
+        status.warning,
+      ),
       AlertKind.other => (
         Icons.info_outline,
         l.alertOther(

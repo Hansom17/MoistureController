@@ -1410,4 +1410,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String valveConditionProblem(String value) {
     return 'Problem: $value';
   }
+
+  @override
+  String get valveHistoryTitle => 'Usage history';
+
+  @override
+  String get valveRange24h => '24 hours';
+
+  @override
+  String get valveRange30d => '30 days';
+
+  @override
+  String get valveRange6m => '6 months';
+
+  @override
+  String get valveHistoryRefresh => 'Read from the valve';
+
+  @override
+  String get valveHistoryEmpty =>
+      'No records yet. Tap the button to read them from the valve.';
+
+  @override
+  String valveHistoryTotal(String volume, String minutes) {
+    return '$volume L in $minutes min';
+  }
+
+  @override
+  String get valveAlarms => 'Alarms';
+
+  @override
+  String get valveAlarmsEdit => 'Alarm settings';
+
+  @override
+  String get valveAlarmShortage => 'Alert on water shortage';
+
+  @override
+  String get valveAlarmLeak => 'Alert on water leakage';
+
+  @override
+  String get valveAutoClose => 'Close the valve on water shortage';
+
+  @override
+  String get valveShortageMinutes => 'Shortage after (minutes, 1 to 10)';
+
+  @override
+  String get valveLeakMinutes => 'Leakage after (minutes, 1 to 3)';
+
+  @override
+  String get valveAlarmsUnknown =>
+      'The valve has not reported its alarm settings yet.';
+
+  @override
+  String get valveAlarmsOn => 'On';
+
+  @override
+  String get valveAlarmsOff => 'Off';
+
+  @override
+  String alertValveWaterShortage(String subject) {
+    return '$subject: water shortage';
+  }
+
+  @override
+  String alertValveWaterLeakage(String subject) {
+    return '$subject: water leakage';
+  }
+
+  @override
+  String alertValveFailSafe(String subject) {
+    return '$subject: closed by the safety timeout';
+  }
 }

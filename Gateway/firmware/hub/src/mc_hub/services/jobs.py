@@ -28,6 +28,7 @@ class Jobs:
         self.join_retries: dict[str, int] = {}
         self.last_backup_at: float | None = None
         self.zigbee_down_since: float | None = None
+        self.polled: dict[str, list] = {}       # switch device id -> [time of the last poll, was on at that poll]
 
     @property
     def zigbee_up(self) -> bool:
@@ -49,6 +50,7 @@ class Jobs:
             if self.zigbee_up:        # a silent device proves nothing while Zigbee2MQTT is down
                 await self._late(s, fx, now)
                 await self._switches_off(s, fx, now)
+                self._poll_switches(await self._switch_devices(s), fx, now)
             for did in await self._devices_with_work(s):
                 fx.kick(did)
             await s.commit()
@@ -113,6 +115,24 @@ class Jobs:
                 if opened:
                     fx.emit("alert", alert_view(a)); fx.touch("alerts_open")
                     fx.notify(f"Watering failed: {reason}", [], "alert", alert_kind="command_failed")
+
+    @staticmethod
+    async def _switch_devices(s: AsyncSession) -> list[Device]:
+        return list((await s.execute(select(Device).where(Device.board == switch.BOARD, Device.deleted_at.is_(None),
+                                                          Device.status.in_(("ready", "online", "late"))))).scalars())
+
+    def _poll_switches(self, devices: list[Device], fx: Effects, now: int) -> None:
+        """Ask a valve for its figures: often while it runs (and once after), otherwise every hour."""
+        for d in devices:
+            last, was_on = self.polled.get(d.id, [0, False])
+            on = switch.is_on(d)
+            if on or was_on:
+                due, asks = now - last >= switch.ACTIVE_POLL_S, switch.ACTIVE_GET
+            else:
+                due, asks = now - last >= switch.IDLE_POLL_S, switch.IDLE_GET
+            if due:
+                self.polled[d.id] = [now, on]
+                fx.publish(self.topics.get(d.id), json.dumps(asks).encode())
 
     async def _switches_off(self, s: AsyncSession, fx: Effects, now: int) -> None:
         """The run timer of the pumps behind plain switches (see switch.due_off)."""

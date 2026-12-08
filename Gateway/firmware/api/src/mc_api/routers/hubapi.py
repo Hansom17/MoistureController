@@ -211,6 +211,32 @@ async def device_action(device_id: str, body: ActionIn, request: Request, p: Pri
                                                          "seconds": body.seconds}))["command"]
 
 
+class ValveHistoryIn(BaseModel):
+    range: str        # 24_hours | 30_days | 6_months
+
+
+class ValveAlarmsIn(BaseModel):
+    enable_alarm_water_shortage: bool | None = None
+    enable_alarm_water_leak: bool | None = None
+    enable_water_shortage_auto_close: bool | None = None
+    alarm_water_shortage_duration: int | None = None
+    alarm_water_leak_duration: int | None = None
+
+
+@router.post("/devices/{device_id}/valve/history", status_code=202)
+async def valve_history(device_id: str, body: ValveHistoryIn, request: Request,
+                        p: Principal = Depends(require("member"))):
+    await hub(request, p, "valve_history", {"device_id": device_id, "range": body.range})
+    return {}
+
+
+@router.put("/devices/{device_id}/valve/alarms")
+async def valve_alarms(device_id: str, body: ValveAlarmsIn, request: Request, p: Principal = Depends(require("admin"))):
+    r = await hub(request, p, "valve_alarms", {"device_id": device_id, "settings": body.model_dump(exclude_none=True)})
+    await audit(app_of(request), p.user_id, "valve_alarms_changed", {"device": device_id}, request)
+    return r
+
+
 # ---- plants, readings, commands --------------------------------------------------------------------------
 
 @router.get("/plants")

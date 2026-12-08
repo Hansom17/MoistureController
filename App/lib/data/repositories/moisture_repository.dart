@@ -123,6 +123,13 @@ abstract interface class MoistureRepository {
   Future<void> deleteDevice(String deviceId, {bool force = false});
   Future<void> deviceAction(String deviceId, DeviceAction action, {int? seconds});
 
+  /// Member: asks a valve for its irrigation records of `range` (`24_hours`, `30_days` or `6_months`); they arrive
+  /// in the device's diagnostics (`rec_24h`, `rec_30d`, `rec_6m`).
+  Future<void> valveHistory(String deviceId, String range);
+
+  /// Admin: writes the valve's alarm settings (the enable_* switches and the *_duration minutes).
+  Future<void> valveAlarms(String deviceId, Map<String, Object> settings);
+
   /// Admin: sets the battery correction from a multimeter reading in millivolts (the hub refuses more than 10 % off).
   Future<void> calibrateBattery(String deviceId, int measuredMv);
 

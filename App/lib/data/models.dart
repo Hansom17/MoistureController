@@ -660,6 +660,9 @@ enum AlertKind {
   commandFailed,
   safeMode,
   zigbeeOffline,
+  valveWaterShortage,
+  valveWaterLeakage,
+  valveFailSafe,
   other,
 }
 
