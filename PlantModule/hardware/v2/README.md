@@ -20,11 +20,18 @@ folder are in the planning doc "Carrier v2: Anforderungen und Plan" (15.12.2026)
 - 4 sensor ports (XH 3-pin, 10 kΩ series, ESD), 2 × I2C (XH 4-pin), BME280 and VEML7700 on the board.
 - OUT1–OUT4: logic outputs (PWM) on a 2 × 4 pin header for an external pump/valve driver board.
 
-## Still to do before a schematic
+## Review schematic
 
-1. Symbols and footprints for the parts in `SYMBOLS_TODO` (`lib/carrier_v2.kicad_sym`, `.pretty`).
-2. Point `gen_sch.py` / `gen_pcb.py` / `jlc_export.py` at this folder (or copy them here) and handle the
-   module's pad table and the `dnp` flag.
+`python3 gen_sch.py` writes `carrier.kicad_sch` and `lib/carrier_v2.kicad_sym` from `design.py` (no KiCad
+needed). Open `carrier.kicad_pro` in KiCad 10. Like v1, every pin has a global net label, so the sheet
+shows exactly the netlist in `design.py`; parts are grouped by function, not drawn as a schematic.
+Stock symbols are vendored in `lib/stock/`. Generated IC symbols (everything in `SYMBOLS_TODO` except
+the module) still use the pin name as pin number. The module symbol uses the real pad numbers.
+
+## Still to do before a PCB
+
+1. Real pin numbers for the generated IC symbols, and footprints for the parts in `SYMBOLS_TODO`.
+2. `gen_pcb.py` / `jlc_export.py` for this folder (handle the `dnp` flag).
 3. Check the TCA9517 B side when VCCB is off, the USBLC6 pinout and the Keystone 54 clip spacing for 66 mm.
 4. Placement: cell strip, antenna pigtail exit, VEML7700 outside the panel's shadow, pin header between
    the two free holes.

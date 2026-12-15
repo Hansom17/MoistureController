@@ -134,7 +134,7 @@ PARTS += [
          "vertical, plug in with the lid open (option)", dnp=True),
     R("R5", "5.1k", "CC1", "GND", "usb", "UFP CC1"),
     R("R6", "5.1k", "CC2", "GND", "usb", "UFP CC2"),
-    part("U2", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", FP_SOT23_6,
+    part("U2", "Power_Protection:USBLC6-2P6", "USBLC6-2SC6", FP_SOT23_6,
          {"1": "USB_DP_C", "6": "USB_DP", "3": "USB_DN_C", "4": "USB_DN", "5": "VBUS", "2": "GND"},
          "usb", "ESD on D+/D-; pass-through pins as in the datasheet (check pinout)"),
 ]
@@ -171,7 +171,7 @@ PARTS += [
     part("BT1", "carrier_v2:Keystone_54", "Keystone 54", "carrier_v2:Keystone_54", {}, "cell",
          "body clip for the cell (2x); holds, no contact"),
     part("BT2", "carrier_v2:Keystone_54", "Keystone 54", "carrier_v2:Keystone_54", {}, "cell"),
-    part("Q1", "Device:Q_PMOS_GSD", "DMG3415U", FP_SOT23, {"G": "GND", "S": "BAT_Q", "D": "CELL_P"},
+    part("Q1", "Device:Q_PMOS", "DMG3415U", FP_SOT23, {"G": "GND", "S": "BAT_Q", "D": "CELL_P"},
          "cell", "reverse polarity: conducts only with the cell the right way round"),
     part("U4", "carrier_v2:DW01A", "DW01A", FP_SOT23_6,
          {"VCC": "DW_VCC", "GND": "CELL_N", "OD": "DW_OD", "OC": "DW_OC", "CS": "DW_CS"},
@@ -203,10 +203,10 @@ PARTS += [
 
 # --- Battery measurement (switched divider) ------------------------------------------------------
 PARTS += [
-    part("Q3", "Device:Q_PMOS_GSD", "DMG3415U", FP_SOT23, {"G": "VDIV_G", "S": "BAT", "D": "VDIV_TOP"},
+    part("Q3", "Device:Q_PMOS", "DMG3415U", FP_SOT23, {"G": "VDIV_G", "S": "BAT", "D": "VDIV_TOP"},
          "vbat", "high-side switch for the divider"),
     R("R14", "100k", "BAT", "VDIV_G", "vbat", "keeps Q3 off"),
-    part("Q4", "Device:Q_NMOS_GSD", "2N7002", FP_SOT23, {"G": "VDIV_EN", "S": "GND", "D": "VDIV_G"},
+    part("Q4", "Device:Q_NMOS", "2N7002", FP_SOT23, {"G": "VDIV_EN", "S": "GND", "D": "VDIV_G"},
          "vbat", "IO15 high -> divider on"),
     R("R15", "100k", "VDIV_EN", "GND", "vbat", "strapping IO15 must never float; divider off by default"),
     R("R16", "100k", "VDIV_TOP", "VBAT_SENSE", "vbat", "divider top (firmware divider = 200 %)"),

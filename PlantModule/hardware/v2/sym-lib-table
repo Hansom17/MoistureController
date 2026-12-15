@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "carrier_v2")(type "KiCad")(uri "${KIPRJMOD}/lib/carrier_v2.kicad_sym")(options "")(descr "Generated IC symbols for carrier v2"))
+)
