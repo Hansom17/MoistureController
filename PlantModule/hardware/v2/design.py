@@ -57,9 +57,9 @@ FP_HDR2x4 = "Connector_PinHeader_2.54mm:PinHeader_2x04_P2.54mm_Vertical"
 FP_SOT23 = "Package_TO_SOT_SMD:SOT-23"
 FP_SOT23_5 = "Package_TO_SOT_SMD:SOT-23-5"
 FP_SOT23_6 = "Package_TO_SOT_SMD:SOT-23-6"
-FP_SMA = "Diode_SMD:D_SMA"
+FP_SOD123 = "Diode_SMD:D_SOD-123"
 FP_SOD923 = "Diode_SMD:D_SOD-923"
-FP_SW = "Button_Switch_SMD:SW_SPST_TS-1187A"   # TODO: check the footprint name for TS-1187A
+FP_SW = "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A"
 
 # LCSC numbers for jlc_export.py (checked in the JLCPCB catalogue on 15.12.2026)
 LCSC = {
@@ -67,16 +67,26 @@ LCSC = {
     "FS8205A": "C2830320", "DMG3415U": "C96616", "RT9080-33GJ5": "C841192",
     "TPS22917DBVR": "C2681320", "TCA9517ADGKR": "C201698", "BME280": "C92489",
     "VEML7700-TT": "C1850416", "USBLC6-2SC6": "C2687116", "ESD9L5.0ST5G": "C82326",
-    "SS14": "C2480", "TYPE-C-31-M-12": "C165948", "TYPE-C-31-M-06": "C129019",
+    "B5819W": "C8598", "TYPE-C-31-M-12": "C165948", "TYPE-C-31-M-06": "C129019",
     "XH3": "C51940188", "XH4": "C144395", "XH2": "C158012", "PH2": "C5251182",
     "HDR2x4": "", "HDR1x3": "C2937625", "TS-1187A": "C318884", "Keystone 54": "C2685232",
     "2N7002": "",  # TODO: basic part number
     "NTC 10k": "",  # TODO: 103AT-2 type, near the cell
 }
 
-# Symbols that the stock KiCad libraries may not have; gen_sch.py needs them in lib/carrier_v2.kicad_sym.
-SYMBOLS_TODO = ["ESP32-C6-MINI-1U", "BQ24074RGT", "DW01A", "FS8205A", "RT9080-33", "TPS22917",
-                "TCA9517", "BME280", "VEML7700", "USB_C_Receptacle_16P"]
+# Symbols that the stock KiCad 10 library does not have: (pad number, pin name), from the datasheets.
+# gen_sch.py draws them as boxes into lib/carrier_v2.kicad_sym. Everything else is a stock symbol, and
+# design.py may name stock IC pins by name (e.g. "BAT"); a name on several pads means all of them.
+CUSTOM_SYMBOLS = {
+    # TECH PUBLIC FS8205A SOT-23-6 (LCSC C2830320): 1 S1, 2 D, 3 S2, 4 G2, 5 D, 6 G1
+    "carrier_v2:FS8205A": [("1", "S1"), ("2", "D"), ("3", "S2"), ("4", "G2"), ("5", "D"), ("6", "G1")],
+    # Richtek RT9080 TSOT-23-5: 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT
+    "carrier_v2:RT9080-33": [("1", "VIN"), ("2", "GND"), ("3", "EN"), ("4", "NC"), ("5", "VOUT")],
+    # Vishay VEML7700-TT: 1 SCL, 2 VDD, 3 GND, 4 SDA
+    "carrier_v2:VEML7700": [("1", "SCL"), ("2", "VDD"), ("3", "GND"), ("4", "SDA")],
+    # Keystone 54 cell clip: three pads, all "1", no electrical function
+    "carrier_v2:Keystone_54": [("1", "CLIP")],
+}
 
 
 def part(ref, sym, value, fp, pins, group, desc="", dnp=False):
@@ -96,8 +106,8 @@ PARTS = []
 
 # --- Radio module -------------------------------------------------------------------------------
 PARTS += [
-    part("U1", "carrier_v2:ESP32-C6-MINI-1U", "ESP32-C6-MINI-1U-H4",
-         "RF_Module:ESP32-C6-MINI-1U", {"module": MODULE_NETS}, "module",
+    part("U1", "RF_Module:ESP32-C6-MINI-1", "ESP32-C6-MINI-1U-H4",
+         "carrier_v2:ESP32-C6-MINI-1U", {"module": MODULE_NETS}, "module",
          "u.FL on the module: pigtail to an SMA bulkhead in the box wall"),
     C("C1", "10uF", "+3V3", "GND", "module", "module supply bulk", FP_C10U),
     C("C2", "100nF", "+3V3", "GND", "module", "module supply"),
@@ -124,32 +134,32 @@ PARTS += [
 
 # --- USB-C (two footprints in parallel, fit one) ----------------------------------------------
 USB_PINS = {"VBUS": "VBUS", "D+": "USB_DP_C", "D-": "USB_DN_C", "CC1": "CC1", "CC2": "CC2",
-            "GND": "GND", "SHIELD": "GND"}
+            "GND": "GND", "SHIELD": "GND", "SBU1": None, "SBU2": None}
 PARTS += [
-    part("J2", "carrier_v2:USB_C_Receptacle_16P", "TYPE-C-31-M-12",
+    part("J2", "Connector:USB_C_Receptacle_USB2.0_16P", "TYPE-C-31-M-12",
          "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", USB_PINS, "usb",
          "horizontal, at the edge facing the PG7 gland (option)"),
-    part("J3", "carrier_v2:USB_C_Receptacle_16P", "TYPE-C-31-M-06",
+    part("J3", "Connector:USB_C_Receptacle_USB2.0_16P", "TYPE-C-31-M-06",
          "carrier_v2:USB_C_Vertical_TYPE-C-31-M-06", USB_PINS, "usb",
          "vertical, plug in with the lid open (option)", dnp=True),
     R("R5", "5.1k", "CC1", "GND", "usb", "UFP CC1"),
     R("R6", "5.1k", "CC2", "GND", "usb", "UFP CC2"),
     part("U2", "Power_Protection:USBLC6-2P6", "USBLC6-2SC6", FP_SOT23_6,
          {"1": "USB_DP_C", "6": "USB_DP", "3": "USB_DN_C", "4": "USB_DN", "5": "VBUS", "2": "GND"},
-         "usb", "ESD on D+/D-; pass-through pins as in the datasheet (check pinout)"),
+         "usb", "ESD on D+/D-; pads 1/6 and 3/4 are pass-through pairs"),
 ]
 
 # --- Charging: USB or solar -> BQ24074 -> VSYS ---------------------------------------------------
 PARTS += [
     part("J4", "Connector:Conn_01x02_Pin", "SOLAR", FP_XH2, {"1": "SOLAR", "2": "GND"}, "charge",
          "5.5 V / 80 mA panel under the lid"),
-    part("D2", "Device:D_Schottky", "SS14", FP_SMA, {"1": "VIN_CHG", "2": "VBUS"}, "charge",
+    part("D2", "Device:D_Schottky", "B5819W", FP_SOD123, {"1": "VIN_CHG", "2": "VBUS"}, "charge",
          "USB into the charger (OR with solar)"),
-    part("D3", "Device:D_Schottky", "SS14", FP_SMA, {"1": "VIN_CHG", "2": "SOLAR"}, "charge",
+    part("D3", "Device:D_Schottky", "B5819W", FP_SOD123, {"1": "VIN_CHG", "2": "SOLAR"}, "charge",
          "solar into the charger, blocks back-feed into the panel at night"),
     C("C5", "4.7uF", "VIN_CHG", "GND", "charge", "charger input", FP_C10U),
-    part("U3", "carrier_v2:BQ24074RGT", "BQ24074RGTR", "Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm",
-         {"IN": "VIN_CHG", "OUT": "VSYS", "BAT": "BAT", "VSS": "GND", "EP": "GND",
+    part("U3", "Battery_Management:BQ24074RGT", "BQ24074RGTR", "Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm",
+         {"IN": "VIN_CHG", "OUT": "VSYS", "BAT": "BAT", "VSS": "GND",
           "CHG": "CHG_N", "PGOOD": None, "CE": "GND", "EN1": "VSYS", "EN2": "GND",
           "ISET": "ISET", "ILIM": "ILIM", "TMR": "GND", "TS": "TS", "ITERM": None},
          "charge",
@@ -168,19 +178,19 @@ PARTS += [
 PARTS += [
     part("J5", "Connector:Conn_01x02_Pin", "CELL", FP_PH2, {"1": "CELL_P", "2": "CELL_N"}, "cell",
          "18650 with wire leads; removable so the screws under the cell can be reached"),
-    part("BT1", "carrier_v2:Keystone_54", "Keystone 54", "carrier_v2:Keystone_54", {}, "cell",
+    part("BT1", "carrier_v2:Keystone_54", "Keystone 54", "Battery:BatteryClip_Keystone_54_D16-19mm", {"CLIP": None}, "cell",
          "body clip for the cell (2x); holds, no contact"),
-    part("BT2", "carrier_v2:Keystone_54", "Keystone 54", "carrier_v2:Keystone_54", {}, "cell"),
-    part("Q1", "Device:Q_PMOS", "DMG3415U", FP_SOT23, {"G": "GND", "S": "BAT_Q", "D": "CELL_P"},
+    part("BT2", "carrier_v2:Keystone_54", "Keystone 54", "Battery:BatteryClip_Keystone_54_D16-19mm", {"CLIP": None}, "cell"),
+    part("Q1", "Transistor_FET:Q_PMOS_GSD", "DMG3415U", FP_SOT23, {"G": "GND", "S": "BAT_Q", "D": "CELL_P"},
          "cell", "reverse polarity: conducts only with the cell the right way round"),
-    part("U4", "carrier_v2:DW01A", "DW01A", FP_SOT23_6,
-         {"VCC": "DW_VCC", "GND": "CELL_N", "OD": "DW_OD", "OC": "DW_OC", "CS": "DW_CS"},
+    part("U4", "Battery_Management:DW01A", "DW01A", FP_SOT23_6,
+         {"VCC": "DW_VCC", "GND": "CELL_N", "OD": "DW_OD", "OC": "DW_OC", "CS": "DW_CS", "TD": None},
          "cell", "over-charge, over-discharge (2.4 V), over-current, short"),
     R("R11", "100", "CELL_P", "DW_VCC", "cell"),
     C("C8", "100nF", "DW_VCC", "CELL_N", "cell"),
     R("R12", "1k", "DW_CS", "GND", "cell", "current sense to pack minus"),
     part("Q2", "carrier_v2:FS8205A", "FS8205A", FP_SOT23_6,
-         {"S1": "CELL_N", "G1": "DW_OD", "S2": "GND", "G2": "DW_OC", "D12": None},
+         {"S1": "CELL_N", "G1": "DW_OD", "S2": "GND", "G2": "DW_OC", "D": "FET_D"},
          "cell", "dual N-FET in the low side; GND = pack minus"),
     part("JP1", "Jumper:SolderJumper_2_Bridged", "I_MEAS", "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm",
          {"1": "BAT_Q", "2": "BAT"}, "cell",
@@ -193,7 +203,7 @@ PARTS += [
          "Iq 2 uA; dropout means the cell is usable down to about 3.4 V (batt_critical_mv 3400)"),
     C("C9", "1uF", "VSYS", "GND", "power"),
     C("C10", "10uF", "+3V3", "GND", "power", "", FP_C10U),
-    part("U6", "carrier_v2:TPS22917", "TPS22917DBVR", FP_SOT23_6,
+    part("U6", "Power_Management:TPS22917DBV", "TPS22917DBVR", FP_SOT23_6,
          {"VIN": "+3V3", "ON": "EXT_EN", "GND": "GND", "CT": "EXT_CT", "QOD": "3V3_EXT", "VOUT": "3V3_EXT"},
          "power", "3V3_EXT: everything that leaves the board, off in sleep"),
     R("R13", "100k", "EXT_EN", "GND", "power", "rail off unless the firmware drives IO14"),
@@ -203,10 +213,10 @@ PARTS += [
 
 # --- Battery measurement (switched divider) ------------------------------------------------------
 PARTS += [
-    part("Q3", "Device:Q_PMOS", "DMG3415U", FP_SOT23, {"G": "VDIV_G", "S": "BAT", "D": "VDIV_TOP"},
+    part("Q3", "Transistor_FET:Q_PMOS_GSD", "DMG3415U", FP_SOT23, {"G": "VDIV_G", "S": "BAT", "D": "VDIV_TOP"},
          "vbat", "high-side switch for the divider"),
     R("R14", "100k", "BAT", "VDIV_G", "vbat", "keeps Q3 off"),
-    part("Q4", "Device:Q_NMOS", "2N7002", FP_SOT23, {"G": "VDIV_EN", "S": "GND", "D": "VDIV_G"},
+    part("Q4", "Transistor_FET:Q_NMOS_GSD", "2N7002", FP_SOT23, {"G": "VDIV_EN", "S": "GND", "D": "VDIV_G"},
          "vbat", "IO15 high -> divider on"),
     R("R15", "100k", "VDIV_EN", "GND", "vbat", "strapping IO15 must never float; divider off by default"),
     R("R16", "100k", "VDIV_TOP", "VBAT_SENSE", "vbat", "divider top (firmware divider = 200 %)"),
@@ -229,7 +239,7 @@ for n in range(1, 5):
 
 # --- I2C: ESP side (A) -> TCA9517 -> sensor side (B, on 3V3_EXT) --------------------------------
 PARTS += [
-    part("U7", "carrier_v2:TCA9517", "TCA9517ADGKR", "Package_SO:VSSOP-8_3x3mm_P0.65mm",
+    part("U7", "Logic_LevelTranslator:TCA9517ADGK", "TCA9517ADGKR", "Package_SO:VSSOP-8_3x3mm_P0.65mm",
          {"VCCA": "+3V3", "VCCB": "3V3_EXT", "SDAA": "SDA", "SCLA": "SCL",
           "SDAB": "SDA_EXT", "SCLB": "SCL_EXT", "EN": "3V3_EXT", "GND": "GND"},
          "i2c", "isolates the sensor bus when 3V3_EXT is off (check powered-off behaviour of the B side)"),
@@ -246,7 +256,7 @@ for n in (1, 2):
 PARTS += [
     part("D8", "Device:D_TVS", "ESD9L5.0ST5G", FP_SOD923, {"1": "SDA_EXT", "2": "GND"}, "i2c"),
     part("D9", "Device:D_TVS", "ESD9L5.0ST5G", FP_SOD923, {"1": "SCL_EXT", "2": "GND"}, "i2c"),
-    part("U8", "carrier_v2:BME280", "BME280", "Package_LGA:Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering",
+    part("U8", "Sensor:BME280", "BME280", "Package_LGA:Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering",
          {"VDD": "3V3_EXT", "VDDIO": "3V3_EXT", "GND": "GND", "SDI": "SDA_EXT", "SCK": "SCL_EXT",
           "SDO": "GND", "CSB": "3V3_EXT"}, "i2c", "address 0x76; pressure and box humidity"),
     C("C19", "100nF", "3V3_EXT", "GND", "i2c", "BME280"),
