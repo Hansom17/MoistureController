@@ -16,12 +16,10 @@ import sys
 
 import design
 from kicad_env import HERE, load_fp, mm, pcbnew, vec
-from gen_sch import lcsc as lcsc_of, uid as sch_uid
+from gen_sch import lcsc as lcsc_of, symbol_path
 from netlist import pad_nets, unconnected_net
 
 
-def symbol_uuid(ref):
-    return sch_uid("sym", ref)
 
 OX, OY = 100.0, 60.0          # board origin on the KiCad page
 W, H = design.BOARD_W, design.BOARD_H
@@ -175,7 +173,7 @@ def build():
         fp.SetFPID(pcbnew.LIB_ID(lib, name))
         fp.SetReference(p["ref"])
         fp.SetValue(p["value"])
-        fp.SetPath(pcbnew.KIID_PATH("/" + symbol_uuid(p["ref"])))
+        fp.SetPath(pcbnew.KIID_PATH(symbol_path(p["ref"])))
         fp.SetField("Description", p["desc"].replace('"', "'"))
         style_silk(fp, p)
         x, y, rot = placement[p["ref"]]

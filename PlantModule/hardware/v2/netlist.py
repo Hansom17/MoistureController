@@ -75,8 +75,9 @@ def symbol_block(lib_id):
         if lib_id in design.CUSTOM_SYMBOLS:
             _cache[lib_id] = box_symbol(lib_id, design.CUSTOM_SYMBOLS[lib_id])
         else:
-            name = lib_id.split(":")[1]
-            text = (HERE / "lib" / "stock" / f"{name}.kicad_sym").read_text()
+            lib, name = lib_id.split(":")
+            fname = f"power_{name}" if lib == "power" else name
+            text = (HERE / "lib" / "stock" / f"{fname}.kicad_sym").read_text()
             block = extract_block(text, f'(symbol "{name}"')
             _cache[lib_id] = block.replace(f'(symbol "{name}"', f'(symbol "{lib_id}"', 1)
     return _cache[lib_id]

@@ -29,7 +29,8 @@ Everything comes from `design.py`; nothing in the KiCad files is edited by hand 
 
 | Step | Script | Needs |
 | --- | --- | --- |
-| Schematic (review sheet: global label per pin, parts grouped by function) | `gen_sch.py` | python3 |
+| Schematic (root + 2 wired sheets: "ESP32 und IO", "Stromversorgung") | `gen_sch.py` | python3 |
+| Schematic vs. `design.py` netlist check | `check_sch.py build/sch.xml` | python3 |
 | Footprints KiCad does not ship (module -1U, VEML7700, vertical USB-C) | `gen_footprints.py` | KiCad python |
 | Footprint sizes for the placer | `fp_geometry.py` | KiCad python |
 | Placement (hand-placed connectors/holes/clips/module, the rest greedy) | `place.py` | python3 + numpy |
@@ -40,6 +41,21 @@ Everything comes from `design.py`; nothing in the KiCad files is edited by hand 
 `placement.json`). Symbols: stock KiCad 10, vendored in `lib/stock/`; the four the library lacks
 (FS8205A, RT9080, VEML7700, Keystone 54) are drawn from `design.CUSTOM_SYMBOLS` with the datasheet pad
 numbers (`netlist.py`).
+
+## Schematic
+
+Two sheets under `carrier.kicad_sch`, each split into framed circuit blocks with real wiring:
+
+- **ESP32 und IO** (`carrier_mcu.kicad_sch`, A1): module, reset/boot/strapping, button/LED/UART, USB-C,
+  sensor ports P1–P4, I2C (TCA9517, pull-ups, I2C1/I2C2, BME280, VEML7700), outputs OUT1–OUT4, holes.
+  Signals between the module and the blocks are global labels with the net name.
+- **Stromversorgung** (`carrier_power.kicad_sch`, A3): charger (USB/solar → BQ24074), 18650 with
+  reverse-polarity FET, DW01A/FS8205A and the I_MEAS bridge, 3V3 LDO, 3V3_EXT switch, battery divider.
+
+Check after a change: `kicad-cli sch export netlist --format kicadxml -o build/sch.xml carrier.kicad_sch`
+then `python3 check_sch.py` (every net and name equals `design.py`). ERC leaves two intended
+warnings/errors: TPS22917 QOD tied to VOUT (datasheet), BME280 SDO on GND. Renders:
+`docs/schematic_mcu.png`, `docs/schematic_power.png`.
 
 ## PCB draft
 

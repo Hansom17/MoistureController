@@ -79,11 +79,12 @@ LCSC = {
 # design.py may name stock IC pins by name (e.g. "BAT"); a name on several pads means all of them.
 CUSTOM_SYMBOLS = {
     # TECH PUBLIC FS8205A SOT-23-6 (LCSC C2830320): 1 S1, 2 D, 3 S2, 4 G2, 5 D, 6 G1
-    "carrier_v2:FS8205A": [("1", "S1"), ("2", "D"), ("3", "S2"), ("4", "G2"), ("5", "D"), ("6", "G1")],
+    # drawn with S1/S2 left, G1/G2 right and the two drain pads at the bottom
+    "carrier_v2:FS8205A": [("1", "S1"), ("3", "S2"), ("2", "D"), ("6", "G1"), ("4", "G2"), ("5", "D")],
     # Richtek RT9080 TSOT-23-5: 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT
     "carrier_v2:RT9080-33": [("1", "VIN"), ("2", "GND"), ("3", "EN"), ("4", "NC"), ("5", "VOUT")],
     # Vishay VEML7700-TT: 1 SCL, 2 VDD, 3 GND, 4 SDA
-    "carrier_v2:VEML7700": [("1", "SCL"), ("2", "VDD"), ("3", "GND"), ("4", "SDA")],
+    "carrier_v2:VEML7700": [("2", "VDD"), ("3", "GND"), ("4", "SDA"), ("1", "SCL")],
     # Keystone 54 cell clip: three pads, all "1", no electrical function
     "carrier_v2:Keystone_54": [("1", "CLIP")],
 }
