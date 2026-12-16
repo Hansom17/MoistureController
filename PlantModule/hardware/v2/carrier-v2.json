@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "name": "carrier-v2",
+  "hw_version": 2,
+  "allow_raw_gpio": false,
+  "ports": [
+    {"id": "P1", "gpio": 1, "adc": "ADC1_CH1", "roles": ["moisture"]},
+    {"id": "P2", "gpio": 2, "adc": "ADC1_CH2", "roles": ["moisture"]},
+    {"id": "P3", "gpio": 3, "adc": "ADC1_CH3", "roles": ["moisture"]},
+    {"id": "P4", "gpio": 6, "adc": "ADC1_CH6", "roles": ["moisture"]},
+    {"id": "OUT1", "gpio": 20, "roles": ["pump", "valve"]},
+    {"id": "OUT2", "gpio": 21, "roles": ["pump", "valve"]},
+    {"id": "OUT3", "gpio": 22, "roles": ["pump", "valve"]},
+    {"id": "OUT4", "gpio": 23, "roles": ["pump", "valve"]}
+  ],
+  "i2c": {"sda": 18, "scl": 19, "switchable_pullups": false},
+  "battery": {"gpio": 0, "divider": 2.0, "enable_gpio": 15, "settle_ms": 2},
+  "sensor_power": {"gpio": 14, "active_high": true, "settle_ms": 100},
+  "charger": {"chg_gpio": 4, "chg_active_low": true},
+  "low_power": {"modes": ["light_sleep", "deep_sleep"], "button_wakes": true},
+  "led": {"gpio": 8, "active_high": false},
+  "button": {"gpio": 7, "active_low": true}
+}
